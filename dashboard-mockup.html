@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pindai · Investigation Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ─── Design tokens ─────────────────────────────── */
+:root {
+  --bg:        #0d1117;
+  --bg2:       #161b22;
+  --bg3:       #1c2230;
+  --bg4:       #21262d;
+  --border:    rgba(255,255,255,0.08);
+  --border2:   rgba(255,255,255,0.14);
+  --text:      #e6edf3;
+  --text2:     #8b949e;
+  --text3:     #484f58;
+  --green:     #3fb950;
+  --green-bg:  rgba(63,185,80,0.12);
+  --blue:      #58a6ff;
+  --blue-bg:   rgba(88,166,255,0.12);
+  --amber:     #f0883e;
+  --amber-bg:  rgba(240,136,62,0.12);
+  --red:       #f85149;
+  --red-bg:    rgba(248,81,73,0.12);
+  --purple:    #bc8cff;
+  --purple-bg: rgba(188,140,255,0.12);
+  --teal:      #39d353;
+  --accent:    #1f6feb;
+  --font:      'Inter', system-ui, sans-serif;
+  --mono:      'JetBrains Mono', monospace;
+  --r:         6px;
+  --r2:        10px;
+  --r3:        14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ─── Typography ─────────────────────────────────── */
+.t1  { font-size: 20px; font-weight: 600; letter-spacing: -.3px; }
+.t2  { font-size: 15px; font-weight: 500; }
+.t3  { font-size: 13px; font-weight: 500; }
+.t4  { font-size: 11px; color: var(--text2); }
+.mono { font-family: var(--mono); }
+
+/* ─── Layout ─────────────────────────────────────── */
+.app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+/* Topbar */
+.topbar {
+  height: 52px; min-height: 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+}
+.topbar-left  { display: flex; align-items: center; gap: 16px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+
+.kpk-brand {
+  display: flex; align-items: center; gap: 8px;
+}
+.kpk-logo {
+  width: 30px; height: 30px; border-radius: 7px;
+  background: linear-gradient(135deg,#1c6b3a,#0d3b20);
+  border: 1px solid rgba(63,185,80,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: var(--green);
+  letter-spacing: .04em;
+}
+.kpk-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.kpk-sub  { font-size: 10px; color: var(--text3); letter-spacing: .04em; }
+
+.divider-v { width: 1px; height: 24px; background: var(--border); }
+
+.case-badge {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 4px 10px;
+  font-size: 11px;
+}
+.case-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.case-num { color: var(--text2); }
+.case-name { color: var(--text); font-weight: 500; }
+
+.btn {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: var(--r);
+  font-size: 11px; font-weight: 500; font-family: var(--font);
+  border: 1px solid var(--border2);
+  background: transparent; color: var(--text2);
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.btn:hover { background: var(--bg3); color: var(--text); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: #1a5fc7; }
+.btn i { font-size: 13px; }
+
+.agent-status {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text2);
+}
+.agent-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* Main layout */
+.main-layout { display: flex; flex: 1; overflow: hidden; }
+
+/* Sidebar */
+.sidebar {
+  width: 220px; min-width: 220px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 12px 0;
+  overflow-y: auto;
+}
+.nav-section { padding: 8px 12px 4px; font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: .08em; text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 14px; cursor: pointer;
+  font-size: 12px; color: var(--text2);
+  border-left: 2px solid transparent;
+  transition: all .12s;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: rgba(31,111,235,.12); color: var(--blue); border-left-color: var(--blue); font-weight: 500; }
+.nav-item i { font-size: 15px; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; font-size: 10px; font-weight: 500;
+  padding: 1px 6px; border-radius: 10px;
+  background: rgba(248,81,73,.15); color: var(--red);
+}
+.nav-badge.ok { background: rgba(63,185,80,.12); color: var(--green); }
+
+/* Content area */
+.content { flex: 1; overflow-y: auto; padding: 20px; }
+
+/* ─── Panels ─────────────────────────────────────── */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ─── Cards ──────────────────────────────────────── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  overflow: hidden;
+}
+.card-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-title { font-size: 12px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 7px; }
+.card-title i { font-size: 15px; color: var(--text2); }
+.card-body { padding: 14px 16px; }
+
+/* Metric cards */
+.metrics-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 16px; }
+.metric-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 14px 16px;
+}
+.metric-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+.metric-label i { font-size: 13px; }
+.metric-value { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; }
+.metric-sub { font-size: 10px; color: var(--text3); margin-top: 4px; }
+.metric-sub.up   { color: var(--green); }
+.metric-sub.warn { color: var(--amber); }
+.metric-sub.danger { color: var(--red); }
+
+/* Two column */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.gap-col { display: flex; flex-direction: column; gap: 14px; }
+
+/* ─── Badges / Pills ─────────────────────────────── */
+.pill {
+  font-size: 10px; font-weight: 500; padding: 2px 7px;
+  border-radius: 10px; white-space: nowrap; display: inline-block;
+}
+.pill-green  { background: var(--green-bg); color: var(--green); }
+.pill-blue   { background: var(--blue-bg);  color: var(--blue);  }
+.pill-amber  { background: var(--amber-bg); color: var(--amber); }
+.pill-red    { background: var(--red-bg);   color: var(--red);   }
+.pill-purple { background: var(--purple-bg);color: var(--purple);}
+.pill-dim    { background: var(--bg3); color: var(--text3); }
+
+/* Entity tags */
+.tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; cursor: pointer; }
+.tag-person  { background: var(--blue-bg);  color: var(--blue);  }
+.tag-company { background: var(--amber-bg); color: var(--amber); }
+.tag-amount  { background: var(--green-bg); color: var(--green); }
+.tag-loc     { background: var(--purple-bg);color: var(--purple);}
+.tag-date    { background: var(--red-bg);   color: var(--red);   }
+
+/* ─── Pipeline steps ─────────────────────────────── */
+.pipeline { display: flex; align-items: center; gap: 0; margin-bottom: 16px; }
+.pipe-step {
+  flex: 1; padding: 7px 4px; text-align: center;
+  background: var(--bg3); border-radius: 5px;
+  font-size: 10px; font-weight: 500; color: var(--text3);
+}
+.pipe-step.done   { background: rgba(63,185,80,.12); color: var(--green); }
+.pipe-step.active { background: rgba(88,166,255,.12); color: var(--blue); }
+.pipe-arrow { font-size: 11px; color: var(--text3); padding: 0 4px; flex-shrink: 0; }
+
+/* ─── Doc list items ─────────────────────────────── */
+.doc-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.doc-item:last-child { border-bottom: none; }
+.doc-item:hover .doc-name { color: var(--blue); }
+.doc-icon {
+  width: 30px; height: 30px; border-radius: var(--r);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.di-bap  { background: var(--blue-bg);  color: var(--blue);  }
+.di-fin  { background: var(--amber-bg); color: var(--amber); }
+.di-digi { background: var(--green-bg); color: var(--green); }
+.doc-name { font-size: 11px; font-weight: 500; color: var(--text); }
+.doc-meta { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+/* ─── Entity network SVG ─────────────────────────── */
+.net-wrap { padding: 8px 0; }
+
+/* ─── Insight items ──────────────────────────────── */
+.insight-item {
+  display: flex; gap: 10px; padding: 10px 0;
+  border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.insight-item:last-child { border-bottom: none; }
+.insight-item:hover .insight-title { color: var(--blue); }
+.ii-icon {
+  width: 30px; height: 30px; border-radius: var(--r);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.ii-danger { background: var(--red-bg);   color: var(--red);   }
+.ii-warn   { background: var(--amber-bg); color: var(--amber); }
+.ii-info   { background: var(--blue-bg);  color: var(--blue);  }
+.insight-title { font-size: 11px; font-weight: 500; color: var(--text); line-height: 1.5; }
+.insight-meta  { font-size: 10px; color: var(--text3); margin-top: 3px; }
+.conf-bar-wrap { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+.conf-bar { height: 3px; flex: 1; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+.conf-fill { height: 100%; border-radius: 2px; background: var(--green); }
+.conf-label { font-size: 10px; color: var(--text3); min-width: 26px; }
+
+/* ─── Recommendation items ───────────────────────── */
+.rec-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--bg3); border-radius: var(--r2); padding: 10px 12px;
+  margin-bottom: 6px; cursor: pointer; transition: background .12s;
+}
+.rec-item:last-child { margin-bottom: 0; }
+.rec-item:hover { background: var(--bg4); }
+.rec-num { font-size: 11px; font-weight: 600; color: var(--text3); min-width: 18px; }
+.rec-title { font-size: 11px; font-weight: 500; color: var(--text); }
+.rec-tag   { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* ─── Summary box ────────────────────────────────── */
+.summary-box {
+  background: rgba(31,111,235,.07); border: 1px solid rgba(31,111,235,.2);
+  border-radius: var(--r2); padding: 14px 16px;
+}
+.summary-header { font-size: 12px; font-weight: 500; color: var(--blue); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.summary-text { font-size: 11px; color: var(--text2); line-height: 1.7; }
+.summary-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.summary-chip {
+  font-size: 10px; padding: 2px 8px; border-radius: 10px;
+  background: var(--bg3); border: 1px solid var(--border2); color: var(--text2);
+}
+
+/* ─── Timeline ────────────────────────────────────── */
+.tl-item { display: flex; gap: 12px; }
+.tl-left { display: flex; flex-direction: column; align-items: center; width: 48px; flex-shrink: 0; }
+.tl-date { font-size: 9px; color: var(--text3); text-align: center; line-height: 1.4; }
+.tl-dot {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; margin: 4px 0; flex-shrink: 0;
+}
+.td-kritis { background: var(--red-bg);   color: var(--red);   }
+.td-penting { background: var(--amber-bg); color: var(--amber); }
+.td-info   { background: var(--blue-bg);  color: var(--blue);  }
+.td-ok     { background: var(--green-bg); color: var(--green); }
+.tl-line { width: 1px; background: var(--border); flex: 1; min-height: 12px; }
+
+.tl-card {
+  flex: 1; background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 10px 13px; margin-bottom: 10px;
+  cursor: pointer; transition: border-color .15s;
+  border-left: 3px solid transparent;
+}
+.tl-card:hover { border-color: var(--border2); }
+.tl-card.kritis { border-left-color: var(--red); }
+.tl-card.penting { border-left-color: var(--amber); }
+.tl-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.tl-card-title { font-size: 11px; font-weight: 500; color: var(--text); line-height: 1.5; }
+.tl-card-desc  { font-size: 11px; color: var(--text2); line-height: 1.55; }
+.tl-card-tags  { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 7px; }
+.tl-tag { font-size: 9px; padding: 2px 6px; border-radius: 5px; background: var(--bg3); color: var(--text3); }
+.tl-src { font-size: 10px; color: var(--text3); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+
+/* ─── Chat panel ─────────────────────────────────── */
+.chat-wrap { display: flex; gap: 14px; }
+.chat-panel {
+  width: 340px; min-width: 340px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r3);
+  display: flex; flex-direction: column;
+}
+.chat-header {
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.agent-avatar {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: linear-gradient(135deg,#1c6b3a,#0d3b20);
+  border: 1px solid rgba(63,185,80,.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; color: var(--green);
+}
+.chat-messages { flex: 1; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; min-height: 420px; }
+.msg { display: flex; flex-direction: column; gap: 3px; }
+.msg.user { align-items: flex-end; }
+.msg.agent { align-items: flex-start; }
+.msg-bubble {
+  max-width: 248px; padding: 8px 11px; border-radius: 10px;
+  font-size: 11px; line-height: 1.6;
+}
+.msg.user  .msg-bubble { background: var(--accent); color: #fff; border-radius: 10px 10px 2px 10px; }
+.msg.agent .msg-bubble { background: var(--bg3); color: var(--text); border-radius: 10px 10px 10px 2px; }
+.msg-time { font-size: 9px; color: var(--text3); }
+.msg-src {
+  font-size: 10px; color: var(--text2);
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 5px 9px; max-width: 248px; margin-top: 3px;
+}
+.msg-src-label { font-size: 9px; color: var(--text3); margin-bottom: 2px; }
+
+.typing-indicator { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text2); }
+.typing-dots { display: flex; gap: 3px; }
+.typing-dots span {
+  width: 5px; height: 5px; border-radius: 50%; background: var(--text3);
+  animation: td 1.2s ease-in-out infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: .2s; }
+.typing-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes td { 0%,80%,100%{opacity:.3;transform:scale(.8)} 40%{opacity:1;transform:scale(1)} }
+
+.chat-suggestions { padding: 8px 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+.sug-label { font-size: 9px; color: var(--text3); margin-bottom: 2px; text-transform: uppercase; letter-spacing: .06em; }
+.sug-btn {
+  font-size: 10px; padding: 6px 9px; text-align: left;
+  border: 1px solid var(--border); border-radius: var(--r);
+  background: var(--bg3); color: var(--text2); cursor: pointer;
+  transition: all .12s; line-height: 1.4;
+}
+.sug-btn:hover { background: var(--bg4); color: var(--text); border-color: var(--border2); }
+.chat-input-row {
+  padding: 10px 14px; border-top: 1px solid var(--border);
+  display: flex; gap: 6px; align-items: center;
+}
+.chat-input-row input {
+  flex: 1; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 7px 11px; color: var(--text);
+  font-size: 11px; font-family: var(--font); outline: none;
+}
+.chat-input-row input:focus { border-color: var(--accent); }
+.chat-input-row input::placeholder { color: var(--text3); }
+.send-btn {
+  width: 32px; height: 32px; border-radius: var(--r);
+  background: var(--accent); border: none; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px; flex-shrink: 0;
+  transition: background .12s;
+}
+.send-btn:hover { background: #1a5fc7; }
+
+/* ─── Decision support ───────────────────────────── */
+.matrix-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; background: var(--bg3); border-radius: var(--r2);
+  margin-bottom: 6px; cursor: pointer; transition: background .12s;
+}
+.matrix-item:last-child { margin-bottom: 0; }
+.matrix-item:hover { background: var(--bg4); }
+.mi-rank {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600; flex-shrink: 0;
+}
+.r1,.r2 { background: var(--red-bg);   color: var(--red);   }
+.r3,.r4 { background: var(--amber-bg); color: var(--amber); }
+.r5,.r6 { background: var(--blue-bg);  color: var(--blue);  }
+.mi-title { font-size: 11px; font-weight: 500; color: var(--text); }
+.mi-meta  { font-size: 10px; color: var(--text2); margin-top: 2px; }
+.mi-chips { display: flex; gap: 4px; margin-top: 5px; }
+.mi-chip { font-size: 9px; padding: 1px 6px; border-radius: 5px; background: var(--bg2); border: 1px solid var(--border); color: var(--text3); }
+.mi-score { text-align: right; flex-shrink: 0; }
+.mi-score-val { font-size: 15px; font-weight: 600; color: var(--text); }
+.mi-score-max { font-size: 9px; color: var(--text3); }
+.mi-score-bar { width: 44px; height: 3px; background: var(--bg2); border-radius: 2px; overflow: hidden; margin-top: 4px; margin-left: auto; }
+.mi-score-fill { height: 100%; border-radius: 2px; }
+.fill-hi  { background: var(--red); }
+.fill-mid { background: var(--amber); }
+.fill-lo  { background: var(--blue); }
+
+.risk-grid {
+  display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr);
+  gap: 5px; height: 190px;
+}
+.rc {
+  border-radius: var(--r); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+  cursor: pointer; border: 1px solid transparent;
+  transition: border-color .12s;
+}
+.rc:hover { border-color: var(--border2); }
+.rc-hi  { background: var(--red-bg); }
+.rc-mid { background: var(--amber-bg); }
+.rc-lo  { background: var(--green-bg); }
+.rc-label { font-size: 9px; font-weight: 500; color: var(--text); text-align: center; line-height: 1.3; }
+.rc-count { font-size: 8px; color: var(--text2); }
+
+.evidence-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; background: var(--bg3); border-radius: var(--r2);
+  margin-bottom: 6px; cursor: pointer; transition: background .12s;
+}
+.evidence-item:last-child { margin-bottom: 0; }
+.evidence-item:hover { background: var(--bg4); }
+.ev-icon {
+  width: 28px; height: 28px; border-radius: var(--r);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.ei-doc { background: var(--blue-bg);  color: var(--blue);  }
+.ei-fin { background: var(--green-bg); color: var(--green); }
+.ei-dig { background: var(--amber-bg); color: var(--amber); }
+.ev-title { font-size: 11px; font-weight: 500; color: var(--text); }
+.ev-meta  { font-size: 10px; color: var(--text2); margin-top: 1px; }
+
+/* ─── Aliran dana SVG ────────────────────────────── */
+.flag-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(248,81,73,.08); border: 1px solid rgba(248,81,73,.2);
+  border-radius: var(--r2); padding: 10px 14px; margin-bottom: 14px;
+  font-size: 11px; color: #f4a5a2;
+}
+.flag-bar i { font-size: 16px; color: var(--red); flex-shrink: 0; }
+
+.tx-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.tx-row:last-child { border-bottom: none; }
+.tx-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+.td-in   { background: var(--green); }
+.td-out  { background: var(--red);   }
+.td-flag { background: var(--amber); }
+.tx-desc { font-size: 11px; font-weight: 500; color: var(--text); }
+.tx-meta { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.tx-flag-badge { font-size: 9px; padding: 1px 6px; border-radius: 5px; background: var(--amber-bg); color: var(--amber); display: inline-block; margin-top: 3px; }
+.tx-amount { font-size: 12px; font-weight: 500; text-align: right; white-space: nowrap; }
+.ta-in   { color: var(--green); }
+.ta-out  { color: var(--red);   }
+.ta-flag { color: var(--amber); }
+
+/* ─── OCR preview ─────────────────────────────────── */
+.doc-preview-wrap { display: flex; gap: 14px; }
+.doc-sheet-card {
+  width: 280px; min-width: 280px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r3); overflow: hidden;
+}
+.doc-sheet-header {
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+  font-size: 11px; color: var(--text2);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.page-nav { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+.page-nav button {
+  width: 22px; height: 22px; border-radius: 5px;
+  border: 1px solid var(--border); background: var(--bg3);
+  color: var(--text2); cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.page-nav button:hover { background: var(--bg4); }
+.doc-paper {
+  margin: 10px; background: #1e2533;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 4px; padding: 14px 16px;
+  font-family: var(--mono); font-size: 8.5px; color: #b8c4d0;
+  line-height: 1.8; position: relative;
+}
+.doc-paper .bold-line { font-weight: 600; color: #e2e8f0; }
+.doc-paper .center-line { text-align: center; }
+.doc-paper hr { border: none; border-top: 1px solid rgba(255,255,255,.06); margin: 6px 0; }
+
+.highlight-box {
+  position: absolute; border-radius: 2px;
+  pointer-events: none; border: 1.5px solid;
+}
+.hl-person  { border-color: #58a6ff; background: rgba(88,166,255,.12); }
+.hl-company { border-color: #f0883e; background: rgba(240,136,62,.12); }
+.hl-amount  { border-color: #3fb950; background: rgba(63,185,80,.12); }
+.hl-date    { border-color: #f85149; background: rgba(248,81,73,.12); }
+.hl-label {
+  font-size: 8px; font-weight: 500;
+  position: absolute; top: -10px; left: 0;
+  padding: 1px 4px; border-radius: 2px;
+  white-space: nowrap;
+}
+.hl-person  .hl-label { background: #58a6ff; color: #0d1117; }
+.hl-company .hl-label { background: #f0883e; color: #0d1117; }
+.hl-amount  .hl-label { background: #3fb950; color: #0d1117; }
+.hl-date    .hl-label { background: #f85149; color: #0d1117; }
+
+.entity-rows { display: flex; flex-direction: column; gap: 0; }
+.entity-row {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 7px 0; border-bottom: 1px solid var(--border);
+}
+.entity-row:last-child { border-bottom: none; }
+.et-badge { font-size: 9px; font-weight: 500; padding: 2px 6px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+.et-person  { background: var(--blue-bg);  color: var(--blue);  }
+.et-company { background: var(--amber-bg); color: var(--amber); }
+.et-amount  { background: var(--green-bg); color: var(--green); }
+.et-date    { background: var(--red-bg);   color: var(--red);   }
+.ev-val  { font-size: 11px; font-weight: 500; color: var(--text); }
+.ev-ctx  { font-size: 10px; color: var(--text2); margin-top: 1px; }
+.ev-conf { text-align: right; flex-shrink: 0; }
+.ev-conf-val { font-size: 10px; color: var(--text2); }
+.ev-conf-bar { width: 36px; height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin-top: 3px; }
+.ev-conf-fill { height: 100%; background: var(--green); border-radius: 2px; }
+
+.pipe-tl { display: flex; flex-direction: column; gap: 0; }
+.ptl-item { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.ptl-item:last-child { border-bottom: none; }
+.ptl-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+.ptl-done   { background: var(--green); }
+.ptl-active { background: var(--blue); }
+.ptl-wait   { background: var(--text3); }
+.ptl-text { font-size: 11px; color: var(--text); }
+.ptl-time { font-size: 10px; color: var(--text3); }
+
+/* ─── AI summary footer ──────────────────────────── */
+.ai-summary-bar {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: rgba(31,111,235,.07); border: 1px solid rgba(31,111,235,.18);
+  border-radius: var(--r2); padding: 14px 16px;
+}
+.ai-bar-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: linear-gradient(135deg,#1c6b3a,#0d3b20);
+  border: 1px solid rgba(63,185,80,.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: var(--green); flex-shrink: 0;
+}
+.ai-bar-title { font-size: 12px; font-weight: 500; color: var(--blue); margin-bottom: 4px; }
+.ai-bar-text  { font-size: 11px; color: var(--text2); line-height: 1.7; }
+.ai-bar-btns  { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+/* ─── Scrollbars / overflow ──────────────────────── */
+.content { overflow-y: auto; }
+.sidebar { overflow-y: auto; }
+
+/* ─── Responsive ─────────────────────────────────── */
+@media (max-width: 1100px) {
+  .metrics-grid { grid-template-columns: repeat(2,1fr); }
+  .two-col { grid-template-columns: 1fr; }
+  .sidebar { width: 180px; min-width: 180px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Topbar ── -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="kpk-brand">
+        <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wgARCAQnBCcDASIAAhEBAxEB/8QAGgABAQEBAQEBAAAAAAAAAAAAAAUEBgMCAf/EABgBAQEBAQEAAAAAAAAAAAAAAAADAgEE/9oADAMBAAIQAxAAAAKKKyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/fbzu7xGWWsRlkRlkRlkRlkRvDoOfxsM7AAAA9v2r6UjGWXUZZEZZEZZEZZEH59/CdQ50AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD7uwrtI5Mvpg5rWyM61sg1sg1sg15B0OdAAAA1fuR3OtkGtkGtkGtkFLdJrUjG8PfwncOdAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+7sK7SM7BvwZoGdAAAAAAAAAAAAAAaq0mtWEbw9/Cdg50AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD7uwrtIzsG/BmgZ0AAAAAAAAAAAAABqrSa1YRvD38J2DnQAAAAAAAAAAAAAAAAAAAAAAAAAAAHpQ6TOuO8O5nHLv381kAAAAAAAAAAAAA6/TnXDu4ikEaz93YV2kZ2DfgzQM6AAAAAAAAAe/wCU9Y+PPzaxm8rkXO/kZ2BqrSa1YRvD38J2DnQAAAAAAAAAAAAAAAAAAAKPTc10+N/L6Z18vofL6Hll3nOdldvk1zkXr5bwB1+rBvlQHeTxaM9Zg4AAAAAAAAAAAB2GnNplRFtReoApP7uwrtIzsG/BmgZ0AAB+2plikfx+tz+YtydneASuABr05d1JR3r94puwU5W5+QnUDVWk1qwjeHv4TsHOgAAAAAAAAAAAAAAAAAAAUun5jp8bDOvD45zHvHX/AFxw7j94vps93Dmp/LdzyO8ZBrOi/wAw53rJEoB3gAAAAAAAAAAAAHYac2mVEW1F6gCk/uzDaztxHOhzoAA/Slt+Pu/mM3xxs8fZ3nPvXyh6gAG/A7yz6QmsacxnYc6Bppw2se/gc2HAAAAAAAAAAAAAAAAAAAAFLp+Y6fGwzrksezHWYONWX9O4EqoF+L3MAUxRpeF3G5Pna8Od40Um15KXO0VZjcfnu25XWfO1U+89y/WhzuGZ0Lrh/wA6fmN4DvAGzdfzqVr1Maz56A5qX3MfWd+nw986RbUXqAKTAAAAAac1TWdh+V803z8fmXpvvn6r5p8+3En6AxsB7eOnvNbYr54+fbilcOaAAAAAAAAAAAAAAAAAAAAAAAApdPzHT42Gdclj2Y6zBx7eXRc7WE6IN7le5wCmLl2Fdnt4e/hzvGis1KbS53pxOn55e345+uela52zh6Z0ozpy3Ux+554Uw34Os53aJ0EBy+4r51nt3M9FzXoOdRbUXvIApMAAAAD9uzKtIs+iZrOIR9FTZIr186LawOzhK4DTm095XF/LMxbcUfSGdAAAAAAAAAAAAAAAAAAAAAAAAUun5jp8bDOp3nVd5K+qYz6DgeTvnyGnLSYd5cuwrs9vD38Od40VmpTaXO9OJ0RLfI9zkFMAdZtmU5UTqM85YVn69py3U42GdR+e3YaTDvFSX+u9w+fqVEW1F7yAKTAAAAH0VNX5+38v5Dqx8VCdf27Bqbns8/RSMD80Z4+oOGnNp7yuL+WZi24o+kM6AAAAAAAAAAAAAAAAAAAAAAAApdPzHT42GdHNZNZ7Bx47Dz5Dyc6GH4tcDvALl2Fdnt4e/hzvGis1KbS53pxOji+04rWfMbwB01OZTnRPoT+OWFZ1Ol5vpJ7DmuN8PbxrIADsNObTKiLai9QBSYAAADZjr6xpFvPOx3WKQl1zsLRVdBuWKZdhyv8AgxRpzae8ri/lmYtuKPpDOgAAAAAAAAAAAAAAAAAAAAAAAKXT8x0+NhnXJY9mOswcAAAAuXYV2e3h7+HO8aKzUptLnenE6OK7XitZ8xvAHTU5lOdE+hP45YVnR6jjuxxsM65PFdhUmHeP383nT/ZKqLai95AFJgAAAfdybTrAYdZ3JDOq6QK6QK6dR1lIr489liXoac2nvK4v5ZmLbij6QzoAAAAAAAAAAAAAAAAAAAAAAACl0/MdPjYZ1yWPZjrMHAAAALl2Fdnt4e/hzvGis1KbS53pxOjiu14rWfMbwB01OZTnRPoT+OWFZuw4+tzXRie/nmeod5wztPzWeX6f3Z0HOotqL3kAUn93YV2kZ2DfgzQM6HoVNBfyoVWPioTqAB+3YNTc9nz9KQgfmrLH1NObSVxfyzMW3FH0hnQGqtJrVhG8PfwnYOdAAAAAAAAAAAAAAAAAAAApdPyd7G9zCz2Bj05q4BwAAAC5d5utje7w8PLneZFJqU3bzvWMKe93FdPy+8/A1kDpqcLfPe6f9Y3YApN+/g6Srw9XGujZNWdfr8zGqJnk7z2GmV751ui7JbkgUx93YV2kZ2DfgzQM6b8FLWNzOrHLh+/iPoDnQAGnN+95fZv23n+JVeTOv5pze+d2Wdbz5MWrLG4c0BqrSa1YRvD38J2DnQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPu7Cu0jOwb8GaBnQAAAAAAAAAAAAAGqtJrVhG8PfwnYOdAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+7sK7SM7BvwZoGdAAAAAAAAAAAAAAaq0mtWEbw9/Cdg50AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD7uwrtIzsG/BmgZ0AAAAAAAAAAAAABqrSa1YRvD38J2DnQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPu7Cu0jlz0mszVJxNUhNUhNUhNw9Bz+aBigAAAGz63elYTVI5NUhNUhNUhj2GsxvD38I+kOdAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/fvzHo83eejzHo8x6PMejzHp5nOgAAAAejzdejzOejzHo8x6PMejzH7+HOgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/9oADAMBAAIAAwAAACH/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD8gAAAABb/AP8A/wD8MAAAAB3/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wCtX/8A/wD/AH//AP8A/wB//wD/APy/v/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wDrU/8A/wD/AP8A/wD/AP8A/wD/AP8A/wCr7/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD61P8A/wD/AP8A/wD/AP8A/wD/AP8A/wDq+/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/APqd3/8A/wD/AP8A/wD/AP8A/wD/AP8Aev61P/8A/wD/AP8A/wD/AP65/wD/APq+/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/V888/K//f4c/wD/AP8A/wD/AP8A/wD/AP8A/wD6P61P/wD/APbCh/8A/wCDln/+r7//AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wBXx23vz3/83/8A/wD/AP8A/wD/AP8A/wD/AP8A/o/Md/8A/wDugsLb/wD++d//AL3P/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A1fPP6fK/9Lv6vFTz3Pv/APF5/wD3o/8A/wD/AP8A/B+Q1P8A+wNf/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A9Xzz/Lz/APX9/q8twc0r/wDfMs9PKP8A/wD/AP8A/IT8tb//AOBV/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/V8sM98N/X9/q8v/AP1qv9PH/wCzyj//AP8A/wD8HX+pJT/4FX//AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wBXzTzv7/8AX9/q8u//AFPv9/Hf/wDej/8A/wD/AP8ABhDQBZ/+BV//AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wDV88//AP8A/wDX9/q8+/8A1Pv1PHv7XKP/AP8A/wD+QDTTQA//AIFX/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A9Xzz/wD/AP8A9f3+rz7/APU+/o885M8o/rU/+iV//wDyg/fgVf8A+r7/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD9z/z/AP8A/wD93j+7/wB//f6/v3x5l8r/AK1P7wHv/wD/AJIx6AX/AP6vv/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wDrU/8A/wD/AP8A/wD/AP8A/wD/AP8A/wCr7/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD61P8A/wD/AP8A/wD/AP8A/wD/AP8A/wDq+/8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD+tT//AP8A/wD/AP8A/wD/AP8A/wD/APq+/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8Arwzzzz1//wD/AP8AyzzzzB+//wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AN7333337/8A/wD/ANz33333/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/9oADAMBAAIAAwAAABDzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzywwwwwxfzzzzwYwwwwz3zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzwc88897zzzzy8888//wB8888888888888888888888888888888888888888888888888W888888888888888998888888888888888888888888888888888888888888888888W8888888888888889988888888888888888888888888888mY88888888888888w188W88888888882t88899888888888888888888888kMMMMo1808088888888888889q88W8888VO7888y+A8899888888888888888888888U8d+z898c9888888888888889q8++8888cqt/wDPPfnfPHnPPPPPPPPPPPPPPPPPPPPPFPPPL/KfD2POjdtvXtfPLj/P9avPPPPPPvxN/PPKzd/PPPPPPPPPPPPPPPPPPPPPPPPFPPPOfPvPa/K/C5//ADnzlzOfXyrzzzzzy+rxfnzyj1TzzzzzzzzzzzzzzzzzzzzzzzzxTz23/wAX89r8r8q88/v8n808s0q888886/s8NuU8o9U8888888888888888888888888U817jN889r8r8488Vr828/8APHavPPPPKPTzTPVvKPVPPPPPPPPPPPPPPPPPPPPPPPPPFPPPPPPPPa/K/KPPFa/N/FfL/KvPPPPHePvvtf8Ayj1TzzzzzzzzzzzzzzzzzzzzzzzzxTzzzzzzz2vyvyjzxWvzjx3hbyrzxbzvUzzzyn/+j1Tzz33zzzzzzzzzzzzzzzzzzzzxrLzzzzzzCHy/KTzxmTyxPf8A95m88W898d888t0dt8X88998888888888888888888888888888888888888888888888888W888888888888888998888888888888888888888888888888888888888888888888W888888888888888998888888888888888888888888888888888888888888888888W888888888888888998888888888888888888888888888888888888888888888888OPPPPX88888lPPPP/8AfPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPH/fffff/ADzzzzz33333zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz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" alt="Pindai AI Logo" style="height:36px;width:auto;border-radius:6px;display:block;">
+        <div>
+          <div class="kpk-name">Pindai Investigation Intelligence Platform</div>
+          <div class="kpk-sub">PINDAI.AI · SISTEM PENYIDIKAN CERDAS</div>
+        </div>
+      </div>
+      <div class="divider-v"></div>
+      <div class="case-badge">
+        <div class="case-badge-dot"></div>
+        <span class="case-num">KPK/2024/INV-0041</span>
+        <span class="case-name">Pengadaan Infrastruktur 2023–2024 · Tim 4B</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="agent-status">
+        <div class="agent-dot"></div>
+        AI Agent aktif
+      </div>
+      <button class="btn" onclick="alert('Upload dokumen')"><i class="ti ti-upload"></i> Upload Dokumen</button>
+      <button class="btn primary" onclick="alert('Ekspor laporan')"><i class="ti ti-file-export"></i> Ekspor Laporan</button>
+    </div>
+  </div>
+
+  <!-- ── Main layout ── -->
+  <div class="main-layout">
+
+    <!-- ── Sidebar ── -->
+    <nav class="sidebar">
+      <div class="nav-section">Investigasi</div>
+      <div class="nav-item active" onclick="showPanel('overview')"><i class="ti ti-layout-dashboard"></i> Overview</div>
+      <div class="nav-item" onclick="showPanel('ocr')"><i class="ti ti-file-text"></i> Dokumen BAP <span class="nav-badge">12</span></div>
+      <div class="nav-item" onclick="showPanel('ocr')"><i class="ti ti-scan"></i> OCR Pipeline</div>
+      <div class="nav-item" onclick="showPanel('network')"><i class="ti ti-chart-network"></i> Jaringan Entitas</div>
+
+      <div class="nav-section">Analisis AI</div>
+      <div class="nav-item" onclick="showPanel('overview')"><i class="ti ti-bulb"></i> Insight <span class="nav-badge">7</span></div>
+      <div class="nav-item" onclick="showPanel('dana')"><i class="ti ti-cash"></i> Aliran Dana <span class="nav-badge">4</span></div>
+      <div class="nav-item" onclick="showPanel('timeline')"><i class="ti ti-timeline"></i> Timeline Kasus</div>
+      <div class="nav-item" onclick="showPanel('decision')"><i class="ti ti-checklist"></i> Decision Support</div>
+
+      <div class="nav-section">Sistem</div>
+      <div class="nav-item" onclick="showPanel('agent')"><i class="ti ti-robot"></i> AI Agent Chat</div>
+      <div class="nav-item"><i class="ti ti-lock"></i> Audit Trail <span class="nav-badge ok">aman</span></div>
+      <div class="nav-item"><i class="ti ti-settings"></i> Konfigurasi</div>
+    </nav>
+
+    <!-- ── Content ── -->
+    <div class="content" id="content-area">
+
+      <!-- ════════════════ PANEL: OVERVIEW ════════════════ -->
+      <div class="panel active" id="panel-overview">
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label"><i class="ti ti-files"></i> Total Dokumen</div>
+            <div class="metric-value">247</div>
+            <div class="metric-sub up"><i class="ti ti-arrow-up"></i> +14 hari ini</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label"><i class="ti ti-scan"></i> Halaman Diproses</div>
+            <div class="metric-value">4.820</div>
+            <div class="metric-sub up">OCR 98.2% akurasi</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label"><i class="ti ti-users"></i> Entitas Terdeteksi</div>
+            <div class="metric-value">138</div>
+            <div class="metric-sub warn"><i class="ti ti-alert-triangle"></i> 23 prioritas tinggi</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label"><i class="ti ti-bulb"></i> Insight AI Baru</div>
+            <div class="metric-value">7</div>
+            <div class="metric-sub up">3 insight kritis</div>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:14px;">
+
+          <!-- Doc queue + pipeline -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="ti ti-scan"></i> Pipeline OCR & Ekstraksi</div>
+              <span class="pill pill-blue">Live</span>
+            </div>
+            <div class="card-body">
+              <div class="pipeline">
+                <div class="pipe-step done"><i class="ti ti-check"></i> Upload</div>
+                <div class="pipe-arrow">›</div>
+                <div class="pipe-step done"><i class="ti ti-check"></i> OCR</div>
+                <div class="pipe-arrow">›</div>
+                <div class="pipe-step active">⟳ NER</div>
+                <div class="pipe-arrow">›</div>
+                <div class="pipe-step">Graph</div>
+                <div class="pipe-arrow">›</div>
+                <div class="pipe-step">Insight</div>
+              </div>
+
+              <div class="doc-item">
+                <div class="doc-icon di-bap"><i class="ti ti-file-text"></i></div>
+                <div style="flex:1">
+                  <div class="doc-name">BAP-2024-0312 Tersangka AS</div>
+                  <div class="doc-meta">84 hal · BAP Pemeriksaan</div>
+                </div>
+                <span class="pill pill-green">Selesai</span>
+              </div>
+              <div class="doc-item">
+                <div class="doc-icon di-fin"><i class="ti ti-receipt"></i></div>
+                <div style="flex:1">
+                  <div class="doc-name">Bukti Transfer BCA 2023-Q4</div>
+                  <div class="doc-meta">12 hal · Bukti Keuangan</div>
+                </div>
+                <span class="pill pill-amber">Proses</span>
+              </div>
+              <div class="doc-item">
+                <div class="doc-icon di-digi"><i class="ti ti-device-laptop"></i></div>
+                <div style="flex:1">
+                  <div class="doc-name">Email dump PT Karya Maju</div>
+                  <div class="doc-meta">320 hal · Bukti Digital</div>
+                </div>
+                <span class="pill pill-dim">Antrian</span>
+              </div>
+              <div class="doc-item">
+                <div class="doc-icon di-bap"><i class="ti ti-file-text"></i></div>
+                <div style="flex:1">
+                  <div class="doc-name">BAP-2024-0318 Saksi RD</div>
+                  <div class="doc-meta">56 hal · BAP Saksi</div>
+                </div>
+                <span class="pill pill-amber">Proses</span>
+              </div>
+
+              <div style="margin-top:12px;">
+                <div class="t4" style="margin-bottom:7px;">Entitas ditemukan dalam dokumen aktif:</div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  <span class="tag tag-person">Agus Santoso</span>
+                  <span class="tag tag-person">Rudi Darmawan</span>
+                  <span class="tag tag-company">PT Karya Maju</span>
+                  <span class="tag tag-amount">Rp 4,7 Miliar</span>
+                  <span class="tag tag-loc">Jakarta Selatan</span>
+                  <span class="tag tag-date">15 Nov 2023</span>
+                  <span class="tag tag-company">CV Sentosa Abadi</span>
+                  <span class="tag tag-amount">Rp 2,1 Miliar</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Entity network -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="ti ti-chart-network"></i> Jaringan Entitas Terdeteksi</div>
+              <button class="btn" onclick="showPanel('network')">Detail →</button>
+            </div>
+            <div class="card-body net-wrap">
+              <svg width="100%" viewBox="0 0 360 210" role="img">
+                <title>Jaringan entitas antar tersangka, perusahaan, dan aliran dana</title>
+                <defs>
+                  <marker id="na" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                    <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </marker>
+                </defs>
+                <line x1="180" y1="90" x2="100" y2="46" stroke="#f85149" stroke-width="1.5" opacity=".7" marker-end="url(#na)"/>
+                <line x1="180" y1="90" x2="260" y2="46" stroke="#f85149" stroke-width="1.5" opacity=".7" marker-end="url(#na)"/>
+                <line x1="180" y1="90" x2="80" y2="154" stroke="#f0883e" stroke-width="1" opacity=".6" marker-end="url(#na)"/>
+                <line x1="180" y1="90" x2="280" y2="154" stroke="#f0883e" stroke-width="1" opacity=".6" marker-end="url(#na)"/>
+                <line x1="180" y1="90" x2="180" y2="175" stroke="#58a6ff" stroke-width="1.5" opacity=".5" marker-end="url(#na)"/>
+                <line x1="100" y1="46" x2="80" y2="154" stroke="#484f58" stroke-width="0.5" opacity=".5" stroke-dasharray="3 3" marker-end="url(#na)"/>
+                <line x1="260" y1="46" x2="280" y2="154" stroke="#484f58" stroke-width="0.5" opacity=".5" stroke-dasharray="3 3" marker-end="url(#na)"/>
+
+                <circle cx="180" cy="90" r="24" fill="rgba(240,136,62,.15)" stroke="#f0883e" stroke-width="1"/>
+                <text x="180" y="86" text-anchor="middle" font-size="9" font-weight="600" fill="#f0883e" font-family="Inter,sans-serif">Agus S.</text>
+                <text x="180" y="97" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Tersangka</text>
+
+                <rect x="66" y="26" width="68" height="32" rx="6" fill="rgba(88,166,255,.12)" stroke="#58a6ff" stroke-width="0.5"/>
+                <text x="100" y="40" text-anchor="middle" font-size="8" font-weight="500" fill="#58a6ff" font-family="Inter,sans-serif">PT Karya Maju</text>
+                <text x="100" y="51" text-anchor="middle" font-size="7" fill="#8b949e" font-family="Inter,sans-serif">Kontraktor</text>
+
+                <rect x="226" y="26" width="68" height="32" rx="6" fill="rgba(88,166,255,.12)" stroke="#58a6ff" stroke-width="0.5"/>
+                <text x="260" y="40" text-anchor="middle" font-size="8" font-weight="500" fill="#58a6ff" font-family="Inter,sans-serif">CV Sentosa</text>
+                <text x="260" y="51" text-anchor="middle" font-size="7" fill="#8b949e" font-family="Inter,sans-serif">Sub-kontraktor</text>
+
+                <circle cx="80" cy="162" r="18" fill="rgba(188,140,255,.12)" stroke="#bc8cff" stroke-width="0.5"/>
+                <text x="80" y="158" text-anchor="middle" font-size="8" font-weight="500" fill="#bc8cff" font-family="Inter,sans-serif">Rudi D.</text>
+                <text x="80" y="169" text-anchor="middle" font-size="7" fill="#8b949e" font-family="Inter,sans-serif">Saksi</text>
+
+                <rect x="248" y="142" width="64" height="30" rx="6" fill="rgba(63,185,80,.12)" stroke="#3fb950" stroke-width="0.5"/>
+                <text x="280" y="155" text-anchor="middle" font-size="8" font-weight="500" fill="#3fb950" font-family="Inter,sans-serif">Rp 4,7 M</text>
+                <text x="280" y="166" text-anchor="middle" font-size="7" fill="#8b949e" font-family="Inter,sans-serif">Aliran Dana</text>
+
+                <rect x="148" y="165" width="64" height="28" rx="6" fill="rgba(248,81,73,.12)" stroke="#f85149" stroke-width="0.5"/>
+                <text x="180" y="177" text-anchor="middle" font-size="8" font-weight="500" fill="#f85149" font-family="Inter,sans-serif">BCA ****4821</text>
+                <text x="180" y="187" text-anchor="middle" font-size="7" fill="#8b949e" font-family="Inter,sans-serif">Rekening AS</text>
+
+                <text x="120" y="62" text-anchor="middle" font-size="7" fill="#f85149" font-family="Inter,sans-serif">direktur</text>
+                <text x="240" y="62" text-anchor="middle" font-size="7" fill="#f85149" font-family="Inter,sans-serif">pemilik</text>
+                <text x="108" y="128" text-anchor="middle" font-size="7" fill="#f0883e" font-family="Inter,sans-serif">afiliasi</text>
+                <text x="252" y="122" text-anchor="middle" font-size="7" fill="#f0883e" font-family="Inter,sans-serif">transfer</text>
+              </svg>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;">
+                <span style="font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:14px;height:2px;background:#f85149;border-radius:1px"></span>Kepemilikan</span>
+                <span style="font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:14px;height:2px;background:#f0883e;border-radius:1px"></span>Aliran dana</span>
+                <span style="font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px;"><span style="display:inline-block;width:14px;height:2px;background:#58a6ff;border-radius:1px"></span>Rekening</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:14px;">
+          <!-- AI Insights -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="ti ti-bulb"></i> Insight AI Investigasi</div>
+              <button class="btn" onclick="showPanel('agent')">Tanya Agent →</button>
+            </div>
+            <div class="card-body">
+              <div class="insight-item">
+                <div class="ii-icon ii-danger"><i class="ti ti-alert-circle"></i></div>
+                <div style="flex:1">
+                  <div class="insight-title">Pola double payment: 3 invoice dari CV Sentosa Abadi dibayar dua kali dalam jarak 48 jam</div>
+                  <div class="insight-meta">BAP-0312 + Bukti Transfer Q4 · 15–18 Nov 2023</div>
+                  <div class="conf-bar-wrap">
+                    <div class="conf-bar"><div class="conf-fill" style="width:91%"></div></div>
+                    <span class="conf-label">91%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="insight-item">
+                <div class="ii-icon ii-danger"><i class="ti ti-alert-triangle"></i></div>
+                <div style="flex:1">
+                  <div class="insight-title">4 addendum perubahan spesifikasi (+Rp 2,1M) tanpa persetujuan PPK tercatat</div>
+                  <div class="insight-meta">Dokumen Addendum 1–4 · Feb–Apr 2024</div>
+                  <div class="conf-bar-wrap">
+                    <div class="conf-bar"><div class="conf-fill" style="width:87%"></div></div>
+                    <span class="conf-label">87%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="insight-item">
+                <div class="ii-icon ii-warn"><i class="ti ti-users"></i></div>
+                <div style="flex:1">
+                  <div class="insight-title">AS dan RD muncul bersama di 7 dokumen BAP — indikasi koordinasi sistematis</div>
+                  <div class="insight-meta">BAP-0301, 0305, 0312, 0318 · NER co-occurrence</div>
+                  <div class="conf-bar-wrap">
+                    <div class="conf-bar"><div class="conf-fill" style="width:74%"></div></div>
+                    <span class="conf-label">74%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recommendations + summary -->
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title"><i class="ti ti-list-check"></i> Rekomendasi AI Agent</div>
+              </div>
+              <div class="card-body">
+                <div class="rec-item" onclick="showPanel('agent')">
+                  <div class="rec-num">01</div>
+                  <div>
+                    <div class="rec-title">Minta data mutasi rekening BCA ****4821 periode Okt–Des 2023</div>
+                    <div class="rec-tag"><i class="ti ti-urgent"></i> Prioritas tinggi · Bukti keuangan</div>
+                  </div>
+                </div>
+                <div class="rec-item" onclick="showPanel('agent')">
+                  <div class="rec-num">02</div>
+                  <div>
+                    <div class="rec-title">Jadwalkan BAP lanjutan AS — konfirmasi otorisasi pembayaran ganda</div>
+                    <div class="rec-tag">Tindakan penyidikan · BAP</div>
+                  </div>
+                </div>
+                <div class="rec-item" onclick="showPanel('agent')">
+                  <div class="rec-num">03</div>
+                  <div>
+                    <div class="rec-title">Periksa pejabat PPK yang menandatangani addendum tanpa dokumen persetujuan</div>
+                    <div class="rec-tag">Perluasan penyidikan · Addendum</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-box">
+              <div class="summary-header"><i class="ti ti-sparkles"></i> Ringkasan AI — Status Kasus</div>
+              <div class="summary-text">Analisis 247 dokumen mengindikasikan dugaan korupsi pengadaan terstruktur dengan modus markup spesifikasi dan pembayaran ganda. Tersangka utama AS diduga menjadi direktur dua entitas kontraktor secara bersamaan. Aliran dana Rp 4,7 miliar melewati rekening pribadi sebelum dikonversikan.</div>
+              <div class="summary-chips">
+                <span class="summary-chip">Korupsi pengadaan</span>
+                <span class="summary-chip">2 entitas bisnis</span>
+                <span class="summary-chip">Rp 6,8M kerugian negara</span>
+                <span class="summary-chip">Nov 2023 – Apr 2024</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════ PANEL: OCR ════════════════ -->
+      <div class="panel" id="panel-ocr">
+        <div style="margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;">
+            <div class="metric-card"><div class="metric-label">Akurasi OCR</div><div class="metric-value">98.4<span style="font-size:16px;color:var(--text2)">%</span></div><div class="metric-sub up">BAP-2024-0312</div></div>
+            <div class="metric-card"><div class="metric-label">Entitas Diekstrak</div><div class="metric-value">47</div><div class="metric-sub">halaman aktif</div></div>
+            <div class="metric-card"><div class="metric-label">Relasi Terdeteksi</div><div class="metric-value">18</div><div class="metric-sub">graph build aktif</div></div>
+          </div>
+
+          <div class="doc-preview-wrap">
+            <div class="doc-sheet-card">
+              <div class="doc-sheet-header">
+                <span>Preview — hal 3/84</span>
+                <div class="page-nav">
+                  <button>‹</button>
+                  <span>Hal 3</span>
+                  <button>›</button>
+                </div>
+              </div>
+              <div class="doc-paper" style="height:400px;overflow:hidden;">
+                <div class="center-line bold-line">BERITA ACARA PEMERIKSAAN</div>
+                <div class="center-line" style="margin-bottom:8px;color:#8b949e;">Nomor: BAP/2024/0312/KPK</div>
+                <hr>
+                <div class="bold-line">Hari, tanggal &nbsp;: Kamis, 14 Maret 2024</div>
+                <div class="bold-line">Pukul &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: 09.30 WIB</div>
+                <div class="bold-line">Tempat &nbsp;&nbsp;&nbsp;&nbsp;: Gedung KPK Lt. 7</div>
+                <hr>
+                <div class="bold-line" style="margin:4px 0 3px;">IDENTITAS TERPERIKSA</div>
+                <div>Nama &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: Agus Santoso, S.E., M.M.</div>
+                <div>Jabatan &nbsp;&nbsp;: Direktur Utama PT Karya Maju</div>
+                <div>Alamat &nbsp;&nbsp;&nbsp;: Jl. Sudirman No. 45, Jakarta Selatan</div>
+                <hr>
+                <div class="bold-line" style="margin:4px 0 3px;">PERTANYAAN DAN JAWABAN</div>
+                <div>P: Apakah Saudara mengenal Rudi Darmawan selaku</div>
+                <div>Pejabat Pembuat Komitmen proyek ini?</div>
+                <div style="margin-top:3px;">J: Ya, saya mengenal beliau sejak tahun 2021</div>
+                <div>dalam konteks pekerjaan.</div>
+                <div style="margin-top:6px;">P: Terkait pembayaran senilai Rp 4.750.000.000</div>
+                <div>yang diterima rekening BCA ****4821 pada</div>
+                <div>tanggal 15 November 2023, apakah saudara</div>
+                <div>yang mengotorisasi transaksi tersebut?</div>
+                <div style="margin-top:3px;">J: Transaksi tersebut merupakan pembayaran</div>
+                <div>termin kedua dari CV Sentosa Abadi atas</div>
+                <div>pekerjaan sub-kontraktor.</div>
+
+                <div class="highlight-box hl-person" style="left:46px;top:80px;width:142px;height:11px;"><span class="hl-label">Orang</span></div>
+                <div class="highlight-box hl-company" style="left:46px;top:92px;width:110px;height:11px;"><span class="hl-label">Perusahaan</span></div>
+                <div class="highlight-box hl-person" style="left:10px;top:205px;width:115px;height:11px;"><span class="hl-label">Orang</span></div>
+                <div class="highlight-box hl-amount" style="left:10px;top:228px;width:150px;height:11px;"><span class="hl-label">Nominal</span></div>
+                <div class="highlight-box hl-date" style="left:10px;top:252px;width:112px;height:11px;"><span class="hl-label">Tanggal</span></div>
+                <div class="highlight-box hl-company" style="left:10px;top:298px;width:102px;height:11px;"><span class="hl-label">Perusahaan</span></div>
+              </div>
+              <div style="padding:7px 12px;border-top:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:9px;color:var(--text2);display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#58a6ff;display:inline-block"></span>Orang</span>
+                <span style="font-size:9px;color:var(--text2);display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#f0883e;display:inline-block"></span>Perusahaan</span>
+                <span style="font-size:9px;color:var(--text2);display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#3fb950;display:inline-block"></span>Nominal</span>
+                <span style="font-size:9px;color:var(--text2);display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#f85149;display:inline-block"></span>Tanggal</span>
+              </div>
+            </div>
+
+            <div style="flex:1;display:flex;flex-direction:column;gap:12px;">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title"><i class="ti ti-database"></i> Entitas Diekstrak — Halaman 3</div>
+                  <span style="font-size:10px;color:var(--text2)">47 total</span>
+                </div>
+                <div class="card-body" style="padding:8px 14px;">
+                  <div class="entity-rows">
+                    <div class="entity-row">
+                      <span class="et-badge et-person">Orang</span>
+                      <div style="flex:1"><div class="ev-val">Agus Santoso, S.E., M.M.</div><div class="ev-ctx">Tersangka utama · Direktur Utama</div></div>
+                      <div class="ev-conf"><div class="ev-conf-val">99%</div><div class="ev-conf-bar"><div class="ev-conf-fill" style="width:99%"></div></div></div>
+                    </div>
+                    <div class="entity-row">
+                      <span class="et-badge et-company">Perusahaan</span>
+                      <div style="flex:1"><div class="ev-val">PT Karya Maju</div><div class="ev-ctx">Kontraktor utama proyek</div></div>
+                      <div class="ev-conf"><div class="ev-conf-val">98%</div><div class="ev-conf-bar"><div class="ev-conf-fill" style="width:98%"></div></div></div>
+                    </div>
+                    <div class="entity-row">
+                      <span class="et-badge et-person">Orang</span>
+                      <div style="flex:1"><div class="ev-val">Rudi Darmawan</div><div class="ev-ctx">PPK · Pejabat Pembuat Komitmen</div></div>
+                      <div class="ev-conf"><div class="ev-conf-val">97%</div><div class="ev-conf-bar"><div class="ev-conf-fill" style="width:97%"></div></div></div>
+                    </div>
+                    <div class="entity-row">
+                      <span class="et-badge et-amount">Nominal</span>
+                      <div style="flex:1"><div class="ev-val">Rp 4.750.000.000</div><div class="ev-ctx">Pembayaran termin kedua</div></div>
+                      <div class="ev-conf"><div class="ev-conf-val">99%</div><div class="ev-conf-bar"><div class="ev-conf-fill" style="width:99%"></div></div></div>
+                    </div>
+                    <div class="entity-row">
+                      <span class="et-badge et-date">Tanggal</span>
+                      <div style="flex:1"><div class="ev-val">15 November 2023</div><div class="ev-ctx">Tanggal transfer masuk</div></div>
+                      <div class="ev-conf"><div class="ev-conf-val">99%</div><div class="ev-conf-bar"><div class="ev-conf-fill" style="width:99%"></div></div></div>
+                    </div>
+                    <div class="entity-row">
+                      <span class="et-badge et-company">Perusahaan</span>
+                      <div style="flex:1"><div class="ev-val">CV Sentosa Abadi</div><div class="ev-ctx">Sub-kontraktor pekerjaan</div></div>
+                      <div class="ev-conf"><div class="ev-conf-val">96%</div><div class="ev-conf-bar"><div class="ev-conf-fill" style="width:96%"></div></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header"><div class="card-title"><i class="ti ti-timeline"></i> Status Pipeline</div></div>
+                <div class="card-body" style="padding:8px 14px;">
+                  <div class="pipe-tl">
+                    <div class="ptl-item"><div class="ptl-dot ptl-done"></div><div><div class="ptl-text">Upload & validasi format</div><div class="ptl-time">Selesai · 14 Mar 09:10</div></div></div>
+                    <div class="ptl-item"><div class="ptl-dot ptl-done"></div><div><div class="ptl-text">OCR preprocessing & ekstraksi teks</div><div class="ptl-time">Selesai · 98.4% akurasi</div></div></div>
+                    <div class="ptl-item"><div class="ptl-dot ptl-done"></div><div><div class="ptl-text">Named entity recognition (NER)</div><div class="ptl-time">Selesai · 47 entitas ditemukan</div></div></div>
+                    <div class="ptl-item"><div class="ptl-dot ptl-active"></div><div><div class="ptl-text">Relation extraction & graph build</div><div class="ptl-time">Berjalan · 18 relasi diproses</div></div></div>
+                    <div class="ptl-item"><div class="ptl-dot ptl-wait"></div><div><div class="ptl-text">Insight generation & AI summary</div><div class="ptl-time">Menunggu graph selesai</div></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════ PANEL: ALIRAN DANA ════════════════ -->
+      <div class="panel" id="panel-dana">
+        <div class="metrics-grid" style="margin-bottom:14px;">
+          <div class="metric-card"><div class="metric-label">Total nilai kontrak</div><div class="metric-value">Rp 18,5 M</div><div class="metric-sub">Pengadaan infrastruktur 2023</div></div>
+          <div class="metric-card"><div class="metric-label">Total terbayar</div><div class="metric-value">Rp 20,6 M</div><div class="metric-sub danger"><i class="ti ti-arrow-up"></i> Rp 2,1M melebihi kontrak</div></div>
+          <div class="metric-card"><div class="metric-label">Dugaan kerugian negara</div><div class="metric-value">Rp 6,8 M</div><div class="metric-sub danger">Estimasi awal AI</div></div>
+          <div class="metric-card"><div class="metric-label">Rekening terlibat</div><div class="metric-value">7</div><div class="metric-sub">3 pribadi, 4 badan usaha</div></div>
+        </div>
+
+        <div class="flag-bar">
+          <i class="ti ti-alert-triangle"></i>
+          <span><strong>AI mendeteksi 4 anomali transaksi:</strong> pembayaran ganda (×2), transfer melampaui nilai kontrak (+Rp 2,1M), dan pembayaran tanpa bukti serah terima pekerjaan.</span>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-header">
+            <div class="card-title"><i class="ti ti-cash"></i> Flow Chart Aliran Dana</div>
+            <span style="font-size:11px;color:var(--text2)">Okt 2023 – Apr 2024</span>
+          </div>
+          <div class="card-body">
+            <svg width="100%" viewBox="0 0 640 310" role="img">
+              <title>Flow chart aliran dana dari APBN ke rekening tersangka</title>
+              <defs><marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+              <rect x="10" y="118" width="102" height="44" rx="8" fill="rgba(88,166,255,.12)" stroke="#58a6ff" stroke-width="0.5"/>
+              <text x="61" y="136" text-anchor="middle" font-size="9" font-weight="600" fill="#58a6ff" font-family="Inter,sans-serif">APBN</text>
+              <text x="61" y="151" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Rp 18,5 M</text>
+              <line x1="112" y1="140" x2="142" y2="140" stroke="#58a6ff" stroke-width="1.5" marker-end="url(#fa)"/>
+              <text x="127" y="134" text-anchor="middle" font-size="7" fill="#58a6ff" font-family="Inter,sans-serif">100%</text>
+              <rect x="142" y="108" width="110" height="64" rx="8" fill="rgba(72,79,88,.2)" stroke="#484f58" stroke-width="0.5"/>
+              <text x="197" y="131" text-anchor="middle" font-size="9" font-weight="500" fill="#e6edf3" font-family="Inter,sans-serif">Kemen. PUPR</text>
+              <text x="197" y="146" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Pejabat RD</text>
+              <text x="197" y="160" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">PPK terkait</text>
+              <line x1="252" y1="140" x2="282" y2="140" stroke="#484f58" stroke-width="2" marker-end="url(#fa)"/>
+              <text x="267" y="134" text-anchor="middle" font-size="7" fill="#8b949e" font-family="Inter,sans-serif">Rp 18,5M</text>
+              <rect x="282" y="108" width="112" height="64" rx="8" fill="rgba(240,136,62,.12)" stroke="#f0883e" stroke-width="0.5"/>
+              <text x="338" y="131" text-anchor="middle" font-size="9" font-weight="500" fill="#f0883e" font-family="Inter,sans-serif">PT Karya Maju</text>
+              <text x="338" y="146" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Tersangka AS</text>
+              <text x="338" y="160" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Direktur Utama</text>
+              <line x1="394" y1="120" x2="434" y2="76" stroke="#f85149" stroke-width="2" marker-end="url(#fa)"/>
+              <text x="420" y="95" text-anchor="middle" font-size="7" fill="#f85149" font-family="Inter,sans-serif">Rp 4,75M</text>
+              <line x1="394" y1="140" x2="434" y2="140" stroke="#f85149" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#fa)"/>
+              <text x="415" y="134" text-anchor="middle" font-size="7" fill="#f85149" font-family="Inter,sans-serif">Rp 2,1M</text>
+              <line x1="394" y1="162" x2="434" y2="210" stroke="#f0883e" stroke-width="1.5" marker-end="url(#fa)"/>
+              <text x="420" y="194" text-anchor="middle" font-size="7" fill="#f0883e" font-family="Inter,sans-serif">Rp 6,2M</text>
+              <rect x="434" y="52" width="120" height="44" rx="8" fill="rgba(248,81,73,.12)" stroke="#f85149" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <text x="494" y="70" text-anchor="middle" font-size="9" font-weight="500" fill="#f85149" font-family="Inter,sans-serif">BCA ****4821</text>
+              <text x="494" y="85" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Rekening Pribadi AS</text>
+              <rect x="434" y="118" width="120" height="44" rx="8" fill="rgba(88,166,255,.08)" stroke="#58a6ff" stroke-width="0.5"/>
+              <text x="494" y="136" text-anchor="middle" font-size="9" font-weight="500" fill="#58a6ff" font-family="Inter,sans-serif">Addendum Markup</text>
+              <text x="494" y="151" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Tanpa otorisasi PPK</text>
+              <rect x="434" y="190" width="120" height="44" rx="8" fill="rgba(240,136,62,.12)" stroke="#f0883e" stroke-width="0.5"/>
+              <text x="494" y="208" text-anchor="middle" font-size="9" font-weight="500" fill="#f0883e" font-family="Inter,sans-serif">CV Sentosa Abadi</text>
+              <text x="494" y="222" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Sub-kontraktor</text>
+              <line x1="554" y1="212" x2="604" y2="212" stroke="#f0883e" stroke-width="1.5" marker-end="url(#fa)"/>
+              <rect x="604" y="190" width="32" height="44" rx="8" fill="rgba(248,81,73,.15)" stroke="#f85149" stroke-width="0.5"/>
+              <text x="620" y="216" text-anchor="middle" font-size="11" font-weight="500" fill="#f85149" font-family="Inter,sans-serif">?</text>
+              <text x="320" y="296" text-anchor="middle" font-size="9" fill="#484f58" font-family="Inter,sans-serif">— — pembayaran ganda / anomali &nbsp;&nbsp;&nbsp;&nbsp; —— aliran normal</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="ti ti-chart-bar"></i> Transaksi per Bulan</div></div>
+            <div class="card-body">
+              <div style="position:relative;width:100%;height:160px;">
+                <canvas id="txChart" role="img" aria-label="Bar chart transaksi normal vs anomali per bulan">Transaksi Okt-Mar</canvas>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title"><i class="ti ti-flag"></i> Log Transaksi Anomali</div></div>
+            <div class="card-body" style="padding:8px 14px;">
+              <div class="tx-row">
+                <div class="tx-dot td-flag"></div>
+                <div style="flex:1">
+                  <div class="tx-desc">Double payment — INV/2023/CV-SA/088</div>
+                  <div class="tx-meta">15 Nov 2023 · CV Sentosa → BCA ****4821</div>
+                  <span class="tx-flag-badge">Duplikat dalam 48 jam</span>
+                </div>
+                <div class="tx-amount ta-flag">Rp 2,375 M</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-dot td-flag"></div>
+                <div style="flex:1">
+                  <div class="tx-desc">Double payment — INV/2023/CV-SA/088</div>
+                  <div class="tx-meta">17 Nov 2023 · CV Sentosa → BCA ****4821</div>
+                  <span class="tx-flag-badge">Duplikat dari 15 Nov</span>
+                </div>
+                <div class="tx-amount ta-flag">Rp 2,375 M</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-dot td-out"></div>
+                <div style="flex:1">
+                  <div class="tx-desc">Addendum markup tanpa otorisasi PPK</div>
+                  <div class="tx-meta">12 Feb 2024 · PT Karya Maju → PUPR</div>
+                  <span class="tx-flag-badge">Tanpa persetujuan</span>
+                </div>
+                <div class="tx-amount ta-out">Rp 2,1 M</div>
+              </div>
+              <div class="tx-row">
+                <div class="tx-dot td-out"></div>
+                <div style="flex:1">
+                  <div class="tx-desc">Transfer ke rekening tidak dikenal</div>
+                  <div class="tx-meta">3 Mar 2024 · BCA ****4821 → Rek. ???</div>
+                  <span class="tx-flag-badge">Tujuan tidak teridentifikasi</span>
+                </div>
+                <div class="tx-amount ta-out">Rp 1,8 M</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════ PANEL: TIMELINE ════════════════ -->
+      <div class="panel" id="panel-timeline">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:7px;"><i class="ti ti-timeline" style="font-size:16px;color:var(--text2)"></i> Kronologi investigasi — 27 peristiwa</div>
+          <div style="display:flex;gap:6px;">
+            <span class="pill pill-red">Kritis: 3</span>
+            <span class="pill pill-amber">Penting: 5</span>
+            <span class="pill pill-dim">Normal: 19</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:14px;">
+          <div style="flex:1;display:flex;flex-direction:column;">
+
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-date">Okt<br>2023</div><div class="tl-dot td-info"><i class="ti ti-file-text"></i></div><div class="tl-line"></div></div>
+              <div class="tl-card" onclick="alert('Penandatanganan kontrak pengadaan infrastruktur')">
+                <div class="tl-card-top"><div class="tl-card-title">Penandatanganan kontrak pengadaan infrastruktur — Rp 18,5 M</div><span class="pill pill-dim">Kontrak</span></div>
+                <div class="tl-card-desc">PT Karya Maju ditunjuk sebagai kontraktor utama. AS dan PPK RD menandatangani dokumen kontrak.</div>
+                <div class="tl-card-tags"><span class="tl-tag">PT Karya Maju</span><span class="tl-tag">Agus Santoso</span><span class="tl-tag">Rudi Darmawan</span></div>
+                <div class="tl-src"><i class="ti ti-file"></i> Kontrak-2023-PKP-001 · hal 1–4</div>
+              </div>
+            </div>
+
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-date">15 Nov<br>2023</div><div class="tl-dot td-kritis"><i class="ti ti-alert-circle"></i></div><div class="tl-line"></div></div>
+              <div class="tl-card kritis" onclick="alert('Pembayaran ganda 15 November 2023')">
+                <div class="tl-card-top"><div class="tl-card-title">Transfer pertama Rp 2,375 M ke BCA ****4821 — invoice duplikat</div><span class="pill pill-red">Anomali kritis</span></div>
+                <div class="tl-card-desc">Pembayaran termin kedua CV Sentosa Abadi diterima rekening pribadi AS. Invoice INV/2023/CV-SA/088 sebagai dasar pembayaran.</div>
+                <div class="tl-card-tags"><span class="tl-tag">Double payment</span><span class="tl-tag">BCA ****4821</span></div>
+                <div class="tl-src"><i class="ti ti-file"></i> Bukti Transfer Q4 · BAP-0312 hal 23</div>
+              </div>
+            </div>
+
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-date">17 Nov<br>2023</div><div class="tl-dot td-kritis"><i class="ti ti-alert-circle"></i></div><div class="tl-line"></div></div>
+              <div class="tl-card kritis" onclick="alert('Invoice duplikat 48 jam kemudian')">
+                <div class="tl-card-top"><div class="tl-card-title">Transfer kedua Rp 2,375 M — invoice identik, 48 jam kemudian</div><span class="pill pill-red">Duplikat</span></div>
+                <div class="tl-card-desc">Invoice yang sama digunakan kembali. AI mendeteksi nomor invoice, nominal, dan rekening tujuan yang identik persis.</div>
+                <div class="tl-card-tags"><span class="tl-tag">Invoice duplikat</span><span class="tl-tag">Rp 4,75 M total</span></div>
+                <div class="tl-src"><i class="ti ti-file"></i> Bukti Transfer Q4 · cross-ref OCR</div>
+              </div>
+            </div>
+
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-date">Des<br>2023</div><div class="tl-dot td-ok"><i class="ti ti-check"></i></div><div class="tl-line"></div></div>
+              <div class="tl-card" onclick="alert('Laporan progres Q4')">
+                <div class="tl-card-top"><div class="tl-card-title">Laporan progres Q4 diserahkan — progres fisik 45%</div><span class="pill pill-dim">Laporan</span></div>
+                <div class="tl-card-desc">PT Karya Maju melaporkan progres 45% kepada Kementerian. Laporan tidak mencantumkan pekerjaan sub-kontraktor CV Sentosa Abadi.</div>
+                <div class="tl-card-tags"><span class="tl-tag">Laporan Q4</span><span class="tl-tag">Progres 45%</span></div>
+                <div class="tl-src"><i class="ti ti-file"></i> Laporan-Q4-PKP · hal 1–12</div>
+              </div>
+            </div>
+
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-date">Feb<br>2024</div><div class="tl-dot td-kritis"><i class="ti ti-alert-triangle"></i></div><div class="tl-line"></div></div>
+              <div class="tl-card kritis" onclick="alert('Addendum markup tanpa otorisasi')">
+                <div class="tl-card-top"><div class="tl-card-title">Addendum 1–4 diterbitkan — markup Rp 2,1 M tanpa tanda tangan PPK</div><span class="pill pill-red">Anomali kritis</span></div>
+                <div class="tl-card-desc">Empat addendum perubahan spesifikasi diterbitkan dalam 6 minggu. Total markup Rp 2,1 M tidak memiliki dokumen persetujuan PPK yang sah.</div>
+                <div class="tl-card-tags"><span class="tl-tag">Addendum 1–4</span><span class="tl-tag">Rp 2,1 M markup</span><span class="tl-tag">Tanpa PPK</span></div>
+                <div class="tl-src"><i class="ti ti-file"></i> Addendum-1 s/d 4 · BAP-0318 hal 31</div>
+              </div>
+            </div>
+
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-date">14 Mar<br>2024</div><div class="tl-dot td-penting"><i class="ti ti-user"></i></div><div class="tl-line"></div></div>
+              <div class="tl-card penting" onclick="alert('BAP pemeriksaan Agus Santoso')">
+                <div class="tl-card-top"><div class="tl-card-title">BAP pemeriksaan tersangka AS — 84 hal, 47 entitas diekstrak</div><span class="pill pill-amber">BAP utama</span></div>
+                <div class="tl-card-desc">AS mengakui mengenal PPK RD sejak 2021. Mengklaim pembayaran ganda adalah "kesalahan administrasi." AI mendeteksi 3 inkonsistensi jawaban.</div>
+                <div class="tl-card-tags"><span class="tl-tag">Agus Santoso</span><span class="tl-tag">3 inkonsistensi</span></div>
+                <div class="tl-src"><i class="ti ti-file"></i> BAP-2024-0312 · OCR 98.4%</div>
+              </div>
+            </div>
+
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-date">22 Mar<br>2024</div><div class="tl-dot td-info"><i class="ti ti-user"></i></div><div class="tl-line" style="min-height:4px;"></div></div>
+              <div class="tl-card" onclick="alert('BAP saksi Rudi Darmawan')">
+                <div class="tl-card-top"><div class="tl-card-title">BAP saksi RD (PPK) — menyangkal otorisasi addendum</div><span class="pill pill-dim">BAP saksi</span></div>
+                <div class="tl-card-desc">RD menyatakan tidak pernah menandatangani addendum. AI mendeteksi kontradiksi dengan tanda tangan di Addendum-2.</div>
+                <div class="tl-card-tags"><span class="tl-tag">Rudi Darmawan</span><span class="tl-tag">Kontradiksi tanda tangan</span></div>
+                <div class="tl-src"><i class="ti ti-file"></i> BAP-2024-0318 · hal 14–19</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Agent chat sidebar on timeline page -->
+          <div class="chat-panel">
+            <div class="chat-header">
+              <div class="agent-avatar"><i class="ti ti-robot"></i></div>
+              <div>
+                <div class="t3">AI Investigation Agent</div>
+                <div class="t4">247 dok · 4.820 hal terindeks</div>
+              </div>
+              <div style="margin-left:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2);"><div class="agent-dot"></div>aktif</div>
+            </div>
+            <div class="chat-messages">
+              <div class="msg agent"><div class="msg-bubble">Selamat datang, Penyidik. Saya telah menganalisis 247 dokumen kasus ini. Ada 7 insight kritis. Apa yang ingin Anda dalami?</div><div class="msg-time">09:14</div></div>
+              <div class="msg user"><div class="msg-bubble">Apa bukti terkuat hubungan antara AS dan RD?</div><div class="msg-time">09:17</div></div>
+              <div class="msg agent">
+                <div class="msg-bubble">Saya menemukan 3 bukti kuat:<br><br>1. Keduanya muncul bersama di 7 BAP berbeda.<br>2. Email internal PT Karya Maju menyebut "konfirmasi dari Pak RD" sebelum addendum diterbitkan.<br>3. Nomor telepon RD ada di catatan kontak laptop AS yang disita.</div>
+                <div class="msg-time">09:17</div>
+                <div class="msg-src"><div class="msg-src-label">Sumber dokumen:</div>BAP-0301, 0305, 0312 · Email dump PT KM hal 47, 88 · Bukti digital laptop</div>
+              </div>
+              <div class="msg agent"><div class="typing-indicator"><div class="typing-dots"><span></span><span></span><span></span></div><span>Menganalisis...</span></div></div>
+            </div>
+            <div class="chat-suggestions">
+              <div class="sug-label">Pertanyaan cepat</div>
+              <button class="sug-btn" onclick="showPanel('agent')"><i class="ti ti-alert-circle" style="font-size:11px;vertical-align:-1px;margin-right:3px;"></i>Inkonsistensi jawaban AS di BAP →</button>
+              <button class="sug-btn" onclick="showPanel('agent')"><i class="ti ti-mail" style="font-size:11px;vertical-align:-1px;margin-right:3px;"></i>Draft surat permintaan data bank →</button>
+              <button class="sug-btn" onclick="showPanel('agent')"><i class="ti ti-scale" style="font-size:11px;vertical-align:-1px;margin-right:3px;"></i>Kontradiksi AS vs RD →</button>
+            </div>
+            <div class="chat-input-row">
+              <input type="text" placeholder="Tanya tentang dokumen kasus..." id="chatInput">
+              <button class="send-btn" onclick="sendChat()"><i class="ti ti-send"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════ PANEL: DECISION SUPPORT ════════════════ -->
+      <div class="panel" id="panel-decision">
+        <div class="metrics-grid" style="margin-bottom:14px;">
+          <div class="metric-card"><div class="metric-label">Skor kekuatan bukti</div><div class="metric-value">78<span style="font-size:14px;color:var(--text2)">/100</span></div><div class="metric-sub up">Cukup kuat untuk dakwaan</div></div>
+          <div class="metric-card"><div class="metric-label">Tindakan mendesak</div><div class="metric-value" style="color:var(--red);">3</div><div class="metric-sub danger">Harus dalam 7 hari</div></div>
+          <div class="metric-card"><div class="metric-label">Bukti terkumpul</div><div class="metric-value">14<span style="font-size:14px;color:var(--text2)">/21</span></div><div class="metric-sub warn">7 bukti masih dibutuhkan</div></div>
+          <div class="metric-card"><div class="metric-label">Kesiapan persidangan</div><div class="metric-value">64<span style="font-size:14px;color:var(--text2)">%</span></div><div class="metric-sub">Est. siap 8 minggu lagi</div></div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i class="ti ti-list-numbers"></i> Prioritas Tindakan — Scoring Matrix AI</div>
+            </div>
+            <div class="card-body" style="padding:8px 14px;">
+              <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:4px;margin-bottom:8px;padding:0 12px;">
+                <div style="font-size:9px;color:var(--text3)">Tindakan</div>
+                <div style="font-size:9px;color:var(--text3);text-align:center">Urgensi</div>
+                <div style="font-size:9px;color:var(--text3);text-align:center">Dampak</div>
+                <div style="font-size:9px;color:var(--text3);text-align:right">Skor</div>
+              </div>
+
+              <div class="matrix-item" onclick="alert('Draft surat permintaan data BCA')">
+                <div class="mi-rank r1">1</div>
+                <div style="flex:1">
+                  <div class="mi-title">Permintaan data rekening BCA ****4821</div>
+                  <div class="mi-meta">Lacak tujuan transfer Rp 1,8 M tidak teridentifikasi</div>
+                  <div class="mi-chips"><span class="mi-chip">Urgensi: 10</span><span class="mi-chip">Dampak: 9</span><span class="mi-chip">Feasibilitas: 9</span></div>
+                </div>
+                <div class="mi-score"><div class="mi-score-val">9.3</div><div class="mi-score-max">/10</div><div class="mi-score-bar"><div class="mi-score-fill fill-hi" style="width:93%"></div></div></div>
+              </div>
+
+              <div class="matrix-item" onclick="alert('Susun pertanyaan BAP lanjutan')">
+                <div class="mi-rank r2">2</div>
+                <div style="flex:1">
+                  <div class="mi-title">BAP lanjutan AS — konfirmasi otorisasi double payment</div>
+                  <div class="mi-meta">Konfrontasi dengan bukti transfer duplikat</div>
+                  <div class="mi-chips"><span class="mi-chip">Urgensi: 9</span><span class="mi-chip">Dampak: 9</span><span class="mi-chip">Feasibilitas: 8</span></div>
+                </div>
+                <div class="mi-score"><div class="mi-score-val">8.7</div><div class="mi-score-max">/10</div><div class="mi-score-bar"><div class="mi-score-fill fill-hi" style="width:87%"></div></div></div>
+              </div>
+
+              <div class="matrix-item" onclick="alert('Pemeriksaan pejabat PPK')">
+                <div class="mi-rank r3">3</div>
+                <div style="flex:1">
+                  <div class="mi-title">Pemeriksaan pejabat PPK terkait addendum ilegal</div>
+                  <div class="mi-meta">Verifikasi tanda tangan di Addendum-2 vs keterangan RD</div>
+                  <div class="mi-chips"><span class="mi-chip">Urgensi: 8</span><span class="mi-chip">Dampak: 8</span><span class="mi-chip">Feasibilitas: 8</span></div>
+                </div>
+                <div class="mi-score"><div class="mi-score-val">8.0</div><div class="mi-score-max">/10</div><div class="mi-score-bar"><div class="mi-score-fill fill-mid" style="width:80%"></div></div></div>
+              </div>
+
+              <div class="matrix-item" onclick="alert('Identifikasi aset tersangka')">
+                <div class="mi-rank r4">4</div>
+                <div style="flex:1">
+                  <div class="mi-title">Identifikasi dan pemblokiran aset tersangka</div>
+                  <div class="mi-meta">Mencegah pemindahan aset sebelum dakwaan</div>
+                  <div class="mi-chips"><span class="mi-chip">Urgensi: 8</span><span class="mi-chip">Dampak: 7</span><span class="mi-chip">Feasibilitas: 7</span></div>
+                </div>
+                <div class="mi-score"><div class="mi-score-val">7.3</div><div class="mi-score-max">/10</div><div class="mi-score-bar"><div class="mi-score-fill fill-mid" style="width:73%"></div></div></div>
+              </div>
+
+              <div class="matrix-item" onclick="alert('Analisis forensik email dump')">
+                <div class="mi-rank r5">5</div>
+                <div style="flex:1">
+                  <div class="mi-title">Analisis forensik email dump PT Karya Maju</div>
+                  <div class="mi-meta">320 halaman belum diproses, kemungkinan komunikasi kunci</div>
+                  <div class="mi-chips"><span class="mi-chip">Urgensi: 6</span><span class="mi-chip">Dampak: 8</span><span class="mi-chip">Feasibilitas: 6</span></div>
+                </div>
+                <div class="mi-score"><div class="mi-score-val">6.7</div><div class="mi-score-max">/10</div><div class="mi-score-bar"><div class="mi-score-fill fill-lo" style="width:67%"></div></div></div>
+              </div>
+
+              <div class="matrix-item" onclick="alert('Persiapan saksi ahli keuangan')">
+                <div class="mi-rank r6">6</div>
+                <div style="flex:1">
+                  <div class="mi-title">Persiapan saksi ahli keuangan negara</div>
+                  <div class="mi-meta">Untuk menguantifikasi kerugian negara secara resmi</div>
+                  <div class="mi-chips"><span class="mi-chip">Urgensi: 5</span><span class="mi-chip">Dampak: 7</span><span class="mi-chip">Feasibilitas: 8</span></div>
+                </div>
+                <div class="mi-score"><div class="mi-score-val">6.3</div><div class="mi-score-max">/10</div><div class="mi-score-bar"><div class="mi-score-fill fill-lo" style="width:63%"></div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gap-col">
+            <div class="card">
+              <div class="card-header"><div class="card-title"><i class="ti ti-chart-grid-dots"></i> Risk Matrix — Dampak vs Kemungkinan</div></div>
+              <div class="card-body">
+                <div style="display:flex;gap:8px;">
+                  <div style="font-size:9px;color:var(--text3);writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;padding-bottom:20px;">Dampak ↑</div>
+                  <div style="flex:1;">
+                    <div class="risk-grid">
+                      <div class="rc rc-mid" onclick="alert('Markup biaya proyek')"><div class="rc-label">Markup biaya</div><div class="rc-count">1 item</div></div>
+                      <div class="rc rc-hi" onclick="alert('Double payment risk')"><div class="rc-label">Double payment</div><div class="rc-count">2 item</div></div>
+                      <div class="rc rc-hi" onclick="alert('Pemindahan aset')"><div class="rc-label">Pemindahan aset</div><div class="rc-count">1 item</div></div>
+                      <div class="rc rc-lo"><div class="rc-label">Dokumen hilang</div><div class="rc-count">1 item</div></div>
+                      <div class="rc rc-mid" onclick="alert('Kontradiksi saksi')"><div class="rc-label">Kontradiksi saksi</div><div class="rc-count">3 item</div></div>
+                      <div class="rc rc-hi" onclick="alert('AS tidak kooperatif')"><div class="rc-label">AS tidak kooperatif</div><div class="rc-count">1 item</div></div>
+                      <div class="rc rc-lo"><div class="rc-label">Kesalahan admin</div><div class="rc-count">2 item</div></div>
+                      <div class="rc rc-lo"><div class="rc-label">Bukti tidak sah</div><div class="rc-count">1 item</div></div>
+                      <div class="rc rc-mid"><div class="rc-label">Keterlambatan</div><div class="rc-count">1 item</div></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-top:6px;">
+                      <span style="font-size:9px;color:var(--text3)">Rendah</span>
+                      <span style="font-size:9px;color:var(--text3)">Kemungkinan →</span>
+                      <span style="font-size:9px;color:var(--text3)">Tinggi</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
+                  <span style="font-size:9px;color:var(--text2);display:flex;align-items:center;gap:3px;"><span style="width:8px;height:8px;border-radius:2px;background:var(--red-bg);border:0.5px solid var(--red);display:inline-block"></span>Tinggi</span>
+                  <span style="font-size:9px;color:var(--text2);display:flex;align-items:center;gap:3px;"><span style="width:8px;height:8px;border-radius:2px;background:var(--amber-bg);border:0.5px solid var(--amber);display:inline-block"></span>Sedang</span>
+                  <span style="font-size:9px;color:var(--text2);display:flex;align-items:center;gap:3px;"><span style="width:8px;height:8px;border-radius:2px;background:var(--green-bg);border:0.5px solid var(--green);display:inline-block"></span>Rendah</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title"><i class="ti ti-shield-check"></i> Tracker Bukti Kunci</div>
+                <span style="font-size:10px;color:var(--text2)">14/21 terkumpul</span>
+              </div>
+              <div class="card-body" style="padding:8px 14px;">
+                <div class="evidence-item" onclick="alert('Detail bukti BAP')">
+                  <div class="ev-icon ei-doc"><i class="ti ti-file-text"></i></div>
+                  <div style="flex:1"><div class="ev-title">BAP dan dokumen penyidikan</div><div class="ev-meta">6 dari 8 BAP sudah diproses OCR</div></div>
+                  <span class="pill pill-amber">6/8</span>
+                </div>
+                <div class="evidence-item" onclick="alert('Detail bukti keuangan')">
+                  <div class="ev-icon ei-fin"><i class="ti ti-cash"></i></div>
+                  <div style="flex:1"><div class="ev-title">Bukti keuangan dan mutasi rekening</div><div class="ev-meta">Masih butuh data BCA ****4821 lengkap</div></div>
+                  <span class="pill pill-red">3/6</span>
+                </div>
+                <div class="evidence-item" onclick="alert('Detail bukti digital')">
+                  <div class="ev-icon ei-dig"><i class="ti ti-device-laptop"></i></div>
+                  <div style="flex:1"><div class="ev-title">Bukti digital dan forensik</div><div class="ev-meta">Email dump belum diproses sepenuhnya</div></div>
+                  <span class="pill pill-amber">3/5</span>
+                </div>
+                <div class="evidence-item" onclick="alert('Detail kontrak')">
+                  <div class="ev-icon ei-doc"><i class="ti ti-contract"></i></div>
+                  <div style="flex:1"><div class="ev-title">Kontrak, addendum, dokumen proyek</div><div class="ev-meta">Semua 4 addendum sudah diterima</div></div>
+                  <span class="pill pill-green">4/4</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-summary-bar">
+          <div class="ai-bar-icon"><i class="ti ti-sparkles"></i></div>
+          <div>
+            <div class="ai-bar-title">Rekomendasi AI — Langkah Kritis Minggu Ini</div>
+            <div class="ai-bar-text">Berdasarkan analisis 247 dokumen, skor kekuatan bukti saat ini 78/100. Tiga tindakan prioritas tertinggi yang harus diselesaikan dalam 7 hari: (1) permintaan data rekening BCA untuk melacak transfer Rp 1,8 M tidak teridentifikasi, (2) BAP lanjutan AS dengan konfrontasi bukti duplikat, dan (3) pengecekan forensik tanda tangan addendum-2. Estimasi kesiapan persidangan meningkat ke 85% jika ketiga tindakan ini selesai.</div>
+            <div class="ai-bar-btns">
+              <button class="btn primary" onclick="showPanel('agent')"><i class="ti ti-sparkles"></i> Buat semua dokumen tindakan →</button>
+              <button class="btn" onclick="showPanel('agent')"><i class="ti ti-file-description"></i> Ringkasan eksekutif →</button>
+              <button class="btn" onclick="showPanel('agent')"><i class="ti ti-calculator"></i> Kalkulasi kerugian negara →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════ PANEL: AGENT CHAT ════════════════ -->
+      <div class="panel" id="panel-agent">
+        <div style="max-width:680px;margin:0 auto;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+            <div class="agent-avatar" style="width:40px;height:40px;border-radius:10px;font-size:20px;"><i class="ti ti-robot"></i></div>
+            <div>
+              <div class="t2">AI Investigation Agent</div>
+              <div class="t4">247 dokumen · 4.820 halaman terindeks · Model: Claude</div>
+            </div>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);"><div class="agent-dot"></div>aktif</div>
+          </div>
+
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r3);overflow:hidden;">
+            <div style="padding:16px;display:flex;flex-direction:column;gap:14px;min-height:400px;" id="agentMessages">
+              <div class="msg agent"><div class="msg-bubble" style="max-width:100%;font-size:12px;">Selamat datang, Penyidik. Saya telah menganalisis 247 dokumen kasus Pengadaan Infrastruktur 2023–2024. Saya siap membantu Anda:<br><br>• Menjawab pertanyaan tentang isi dokumen BAP<br>• Menemukan inkonsistensi dan kontradiksi antar keterangan<br>• Menelusuri jalur aliran dana<br>• Menyusun draft dokumen tindakan penyidikan<br>• Menghasilkan ringkasan dan insight investigasi<br><br>Apa yang ingin Anda dalami hari ini?</div><div class="msg-time">09:14</div></div>
+              <div class="msg user"><div class="msg-bubble" style="font-size:12px;">Apa bukti terkuat hubungan antara AS dan RD?</div><div class="msg-time">09:17</div></div>
+              <div class="msg agent">
+                <div class="msg-bubble" style="max-width:480px;font-size:12px;">Berdasarkan analisis lintas dokumen, saya menemukan <strong>3 bukti kuat</strong> yang mengindikasikan hubungan sistematis antara AS dan RD:<br><br><strong>1. Co-occurrence di 7 BAP berbeda</strong><br>Keduanya disebut dalam konteks yang sama di BAP-0301, 0305, 0312, 0318, dan 3 BAP lainnya — jauh melebihi kebetulan.<br><br><strong>2. Komunikasi email internal PT Karya Maju</strong><br>Email tertanggal 8 Feb 2024 menyebut: "sudah konfirmasi dengan Pak RD, addendum bisa diterbitkan." Ini sebelum Addendum-2 yang tidak memiliki tanda tangan resmi PPK.<br><br><strong>3. Data kontak di perangkat disita</strong><br>Nomor telepon atas nama "RD PUPR" tersimpan di laptop AS yang disita pada saat penangkapan.</div>
+                <div class="msg-time">09:17</div>
+                <div class="msg-src" style="max-width:480px;"><div class="msg-src-label">Sumber yang dikutip:</div>BAP-0301 hal 7 · BAP-0305 hal 12 · BAP-0312 hal 23 · Email dump PT KM hal 47, 88 · Berita acara penyitaan laptop</div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border);padding:10px 16px;">
+              <div class="sug-label" style="margin-bottom:6px;">Pertanyaan yang disarankan:</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                <button class="sug-btn" onclick="addChat('Tunjukkan semua inkonsistensi dalam BAP tersangka Agus Santoso')">Inkonsistensi jawaban AS →</button>
+                <button class="sug-btn" onclick="addChat('Siapkan draft surat permintaan data rekening ke BCA untuk kasus ini')">Draft surat BCA →</button>
+                <button class="sug-btn" onclick="addChat('Bandingkan keterangan AS dan RD, temukan kontradiksi utama')">Kontradiksi AS vs RD →</button>
+                <button class="sug-btn" onclick="addChat('Buat ringkasan eksekutif kasus ini untuk pimpinan KPK')">Ringkasan eksekutif →</button>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <input type="text" id="agentInput" placeholder="Tanya tentang dokumen kasus, minta draft, atau analisis..." style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:8px 13px;color:var(--text);font-size:12px;font-family:var(--font);outline:none;">
+                <button class="btn primary" onclick="sendAgentChat()" style="padding:8px 16px;"><i class="ti ti-send"></i> Kirim</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════ PANEL: NETWORK ════════════════ -->
+      <div class="panel" id="panel-network">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="ti ti-chart-network"></i> Jaringan Entitas — Visualisasi Lengkap</div>
+            <div style="display:flex;gap:6px;">
+              <span class="pill pill-blue">138 entitas</span>
+              <span class="pill pill-amber">247 relasi</span>
+            </div>
+          </div>
+          <div class="card-body" style="padding:16px;">
+            <svg width="100%" viewBox="0 0 640 380" role="img">
+              <title>Jaringan entitas lengkap kasus KPK</title>
+              <defs><marker id="nb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+
+              <!-- Center: Agus Santoso -->
+              <circle cx="320" cy="190" r="34" fill="rgba(240,136,62,.15)" stroke="#f0883e" stroke-width="1.5"/>
+              <text x="320" y="185" text-anchor="middle" font-size="10" font-weight="600" fill="#f0883e" font-family="Inter,sans-serif">Agus</text>
+              <text x="320" y="197" text-anchor="middle" font-size="10" font-weight="600" fill="#f0883e" font-family="Inter,sans-serif">Santoso</text>
+              <text x="320" y="210" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Tersangka</text>
+
+              <!-- PT Karya Maju -->
+              <line x1="291" y1="162" x2="180" y2="82" stroke="#f85149" stroke-width="2" opacity=".7" marker-end="url(#nb)"/>
+              <rect x="110" y="54" width="120" height="50" rx="8" fill="rgba(88,166,255,.12)" stroke="#58a6ff" stroke-width="0.5"/>
+              <text x="170" y="74" text-anchor="middle" font-size="9" font-weight="500" fill="#58a6ff" font-family="Inter,sans-serif">PT Karya Maju</text>
+              <text x="170" y="87" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Kontraktor utama</text>
+              <text x="170" y="98" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Direktur AS</text>
+              <text x="230" y="108" text-anchor="middle" font-size="7" fill="#f85149" font-family="Inter,sans-serif">direktur</text>
+
+              <!-- CV Sentosa Abadi -->
+              <line x1="349" y1="162" x2="460" y2="82" stroke="#f85149" stroke-width="1.5" opacity=".6" marker-end="url(#nb)"/>
+              <rect x="410" y="54" width="118" height="50" rx="8" fill="rgba(88,166,255,.1)" stroke="#58a6ff" stroke-width="0.5"/>
+              <text x="469" y="74" text-anchor="middle" font-size="9" font-weight="500" fill="#58a6ff" font-family="Inter,sans-serif">CV Sentosa Abadi</text>
+              <text x="469" y="87" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Sub-kontraktor</text>
+              <text x="469" y="98" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Pemilik AS</text>
+              <text x="418" y="112" text-anchor="middle" font-size="7" fill="#f85149" font-family="Inter,sans-serif">pemilik</text>
+
+              <!-- Rudi Darmawan PPK -->
+              <line x1="287" y1="190" x2="130" y2="190" stroke="#bc8cff" stroke-width="1.5" opacity=".6" stroke-dasharray="4 3" marker-end="url(#nb)"/>
+              <rect x="30" y="165" width="100" height="50" rx="8" fill="rgba(188,140,255,.1)" stroke="#bc8cff" stroke-width="0.5"/>
+              <text x="80" y="185" text-anchor="middle" font-size="9" font-weight="500" fill="#bc8cff" font-family="Inter,sans-serif">Rudi Darmawan</text>
+              <text x="80" y="198" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">PPK · Saksi</text>
+              <text x="80" y="210" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Kem. PUPR</text>
+              <text x="178" y="183" text-anchor="middle" font-size="7" fill="#bc8cff" font-family="Inter,sans-serif">koordinasi</text>
+
+              <!-- BCA ****4821 -->
+              <line x1="320" y1="224" x2="320" y2="278" stroke="#3fb950" stroke-width="2" opacity=".6" marker-end="url(#nb)"/>
+              <rect x="255" y="278" width="130" height="44" rx="8" fill="rgba(63,185,80,.1)" stroke="#3fb950" stroke-width="0.5"/>
+              <text x="320" y="296" text-anchor="middle" font-size="9" font-weight="500" fill="#3fb950" font-family="Inter,sans-serif">BCA ****4821</text>
+              <text x="320" y="310" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Rekening pribadi · Rp 4,75M masuk</text>
+              <text x="346" y="270" text-anchor="middle" font-size="7" fill="#3fb950" font-family="Inter,sans-serif">rekening</text>
+
+              <!-- Addendum illegal -->
+              <line x1="353" y1="190" x2="510" y2="190" stroke="#f0883e" stroke-width="1" opacity=".5" stroke-dasharray="4 3" marker-end="url(#nb)"/>
+              <rect x="510" y="165" width="118" height="50" rx="8" fill="rgba(240,136,62,.08)" stroke="#f0883e" stroke-width="0.5"/>
+              <text x="569" y="185" text-anchor="middle" font-size="9" font-weight="500" fill="#f0883e" font-family="Inter,sans-serif">Addendum 1–4</text>
+              <text x="569" y="198" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Markup Rp 2,1M</text>
+              <text x="569" y="210" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Tanpa PPK</text>
+              <text x="462" y="183" text-anchor="middle" font-size="7" fill="#f0883e" font-family="Inter,sans-serif">diterbitkan</text>
+
+              <!-- Rek tidak dikenal -->
+              <line x1="320" y1="322" x2="440" y2="340" stroke="#f85149" stroke-width="1" opacity=".5" stroke-dasharray="3 3" marker-end="url(#nb)"/>
+              <rect x="440" y="322" width="100" height="38" rx="8" fill="rgba(248,81,73,.1)" stroke="#f85149" stroke-width="0.5"/>
+              <text x="490" y="337" text-anchor="middle" font-size="9" font-weight="500" fill="#f85149" font-family="Inter,sans-serif">Rek. ???</text>
+              <text x="490" y="350" text-anchor="middle" font-size="8" fill="#8b949e" font-family="Inter,sans-serif">Tidak teridentifikasi</text>
+              <text x="385" y="350" text-anchor="middle" font-size="7" fill="#f85149" font-family="Inter,sans-serif">Rp 1,8M transfer</text>
+
+              <!-- Invoice duplikat -->
+              <line x1="170" y1="104" x2="170" y2="278" stroke="#f85149" stroke-width="1" opacity=".3" stroke-dasharray="3 3" marker-end="url(#nb)"/>
+              <rect x="70" y="288" width="130" height="38" rx="6" fill="rgba(248,81,73,.08)" stroke="#f85149" stroke-width="0.5"/>
+              <text x="135" y="303" text-anchor="middle" font-size="8" font-weight="500" fill="#f85149" font-family="Inter,sans-serif">Invoice Duplikat</text>
+              <text x="135" y="317" text-anchor="middle" font-size="7" fill="#8b949e" font-family="Inter,sans-serif">INV/2023/CV-SA/088 × 2</text>
+
+              <!-- Legend -->
+              <text x="30" y="356" font-size="8" fill="#484f58" font-family="Inter,sans-serif">Legenda: </text>
+              <line x1="75" y1="353" x2="95" y2="353" stroke="#f85149" stroke-width="1.5" marker-end="url(#nb)"/>
+              <text x="100" y="356" font-size="7" fill="#f85149" font-family="Inter,sans-serif">Kepemilikan/kontrol  </text>
+              <line x1="180" y1="353" x2="200" y2="353" stroke="#bc8cff" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#nb)"/>
+              <text x="205" y="356" font-size="7" fill="#bc8cff" font-family="Inter,sans-serif">Relasi/koordinasi  </text>
+              <line x1="275" y1="353" x2="295" y2="353" stroke="#3fb950" stroke-width="1.5" marker-end="url(#nb)"/>
+              <text x="300" y="356" font-size="7" fill="#3fb950" font-family="Inter,sans-serif">Aliran dana  </text>
+              <line x1="345" y1="353" x2="365" y2="353" stroke="#f0883e" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#nb)"/>
+              <text x="370" y="356" font-size="7" fill="#f0883e" font-family="Inter,sans-serif">Anomali</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── Navigation ─── */
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const panel = document.getElementById('panel-' + id);
+  if (panel) panel.classList.add('active');
+  const navMap = { overview:'overview', ocr:'ocr', dana:'dana', timeline:'timeline', decision:'decision', agent:'agent', network:'network' };
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(item => {
+    const fn = item.getAttribute('onclick') || '';
+    if (fn.includes("'" + id + "'")) item.classList.add('active');
+  });
+  document.getElementById('content-area').scrollTop = 0;
+}
+
+/* ─── Agent chat (timeline panel) ─── */
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  if (!input || !input.value.trim()) return;
+  input.value = '';
+}
+
+/* ─── Agent chat (agent panel) ─── */
+function addChat(text) {
+  const input = document.getElementById('agentInput');
+  if (input) { input.value = text; sendAgentChat(); }
+}
+function sendAgentChat() {
+  const input = document.getElementById('agentInput');
+  const msgs = document.getElementById('agentMessages');
+  if (!input || !input.value.trim() || !msgs) return;
+  const text = input.value.trim();
+  input.value = '';
+
+  const userMsg = document.createElement('div');
+  userMsg.className = 'msg user';
+  userMsg.innerHTML = `<div class="msg-bubble" style="font-size:12px;">${text}</div><div class="msg-time">${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</div>`;
+  msgs.appendChild(userMsg);
+
+  const thinking = document.createElement('div');
+  thinking.className = 'msg agent';
+  thinking.innerHTML = '<div class="typing-indicator"><div class="typing-dots"><span></span><span></span><span></span></div><span style="font-size:11px;color:var(--text2)">AI Agent sedang menganalisis dokumen...</span></div>';
+  msgs.appendChild(thinking);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  setTimeout(() => {
+    msgs.removeChild(thinking);
+    const responses = {
+      'inkonsistensi': 'Ditemukan 3 inkonsistensi utama dalam BAP AS:\n\n1. AS mengklaim transfer adalah "kesalahan admin" namun tidak ada laporan koreksi internal.\n2. AS menyebut CV Sentosa sebagai "pihak ketiga independen" padahal dokumen SISMINBAKUM menunjukkan AS sebagai pemilik.\n3. AS menyatakan tidak tahu nomor rekening BCA ****4821 — namun rekening tersebut terdaftar di NPWP-nya.',
+      'bca': 'Berikut draft surat permintaan data mutasi rekening:\n\nKepada Yth.\nPimpinan BCA KCU Sudirman\n\nDengan hormat, berdasarkan Pasal 72 UU KPK No. 19/2019, kami memohon data mutasi rekening No. ****4821 a/n Agus Santoso periode 1 Oktober 2023 s/d 31 Maret 2024. Hormat kami, Tim Penyidik KPK.',
+      'kontradiksi': 'Kontradiksi utama AS vs RD:\n\n• AS: "RD menyetujui addendum secara lisan"\n• RD: "Saya tidak pernah menyetujui addendum apapun"\n\nBukti: Addendum-2 memiliki tanda tangan yang mirip RD namun RD menyangkal. Diperlukan analisis forensik tanda tangan.',
+      'ringkasan': 'RINGKASAN EKSEKUTIF\nKasus Pengadaan Infrastruktur 2023–2024\n\nTersangka: Agus Santoso (Direktur PT Karya Maju)\nModus: Double payment + markup addendum\nNilai kontrak: Rp 18,5 M\nTotal terbayar: Rp 20,6 M\nDugaan kerugian negara: Rp 6,8 M\nStatus: Penyidikan aktif, 78% kesiapan dakwaan'
+    };
+    const lower = text.toLowerCase();
+    let reply = 'Berdasarkan analisis 247 dokumen kasus ini, saya menemukan informasi yang relevan. Untuk pertanyaan lebih spesifik tentang dokumen tertentu, silakan sebutkan nomor BAP atau periode yang ingin Anda telusuri.';
+    if (lower.includes('inkonsisten')) reply = responses['inkonsistensi'];
+    else if (lower.includes('bca') || lower.includes('rekening') || lower.includes('surat')) reply = responses['bca'];
+    else if (lower.includes('kontradiksi')) reply = responses['kontradiksi'];
+    else if (lower.includes('ringkasan') || lower.includes('eksekutif')) reply = responses['ringkasan'];
+
+    const agentMsg = document.createElement('div');
+    agentMsg.className = 'msg agent';
+    agentMsg.innerHTML = `<div class="msg-bubble" style="max-width:540px;font-size:12px;white-space:pre-line;">${reply}</div><div class="msg-time">${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</div>`;
+    msgs.appendChild(agentMsg);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 1400);
+}
+
+document.getElementById('agentInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') sendAgentChat();
+});
+
+/* ─── Chart: Aliran Dana ─── */
+window.addEventListener('load', function() {
+  const ctx = document.getElementById('txChart');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Okt', 'Nov', 'Des', 'Jan', 'Feb', 'Mar'],
+      datasets: [
+        { label: 'Normal', data: [3,2,2,3,3,2], backgroundColor: '#58a6ff', borderRadius: 3, borderSkipped: false },
+        { label: 'Anomali', data: [0,6,0,2,4,2], backgroundColor: '#f85149', borderRadius: 3, borderSkipped: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { stacked: true, ticks: { color:'#8b949e', font:{ size:11 } }, grid:{ color:'rgba(255,255,255,0.05)' }, border:{ display:false } },
+        y: { stacked: true, ticks: { color:'#8b949e', font:{ size:11 }, stepSize:2 }, grid:{ color:'rgba(255,255,255,0.05)' }, border:{ display:false } }
+      }
+    }
+  });
+});
+</script>
+</body>
+</html>
